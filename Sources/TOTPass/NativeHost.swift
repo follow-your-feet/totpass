@@ -1,0 +1,61 @@
+import Foundation
+
+/// Browser native-messaging host. The browser launches this same binary and talks
+/// length-prefixed JSON over stdio — no network port, no socket.
+enum NativeHost {
+    static let name = "com.totpass.host"
+    static let chromeExtensionID = "kdpmofabflifkpcglhkpehbflhfanimo" // derived from "key" in extension/manifest.json
+    static let firefoxExtensionID = "totpass@follow-your-feet.com"
+
+    /// Browsers pass the calling extension's origin (Chrome) or ID (Firefox) as an argument.
+    static var isInvokedByBrowser: Bool {
+        CommandLine.arguments.dropFirst().contains { $0.hasPrefix("chrome-extension://") || $0 == firefoxExtensionID }
+    }
+
+    /// Only tokens whose stored URL matches the page are ever handed to the browser.
+    static func reply(forURL url: String, categories: [Category]) -> [String: Any] {
+        let matches = categories.flatMap(\.tokens).filter { $0.matches(pageURL: url) }.compactMap { t in
+            TOTP.code(secret: t.secret).map { ["issuer": t.issuer, "account": t.account, "code": $0] }
+        }
+        return ["matches": matches]
+    }
+
+    static func run() {
+        let stdin = FileHandle.standardInput
+        var response: [String: Any]
+        let header = stdin.readData(ofLength: 4)
+        let length = header.count == 4 ? Int(header.withUnsafeBytes { $0.loadUnaligned(as: UInt32.self) }) : 0
+        if length > 0, length < 65_536,
+           let message = try? JSONSerialization.jsonObject(with: stdin.readData(ofLength: length)) as? [String: Any],
+           let url = message["url"] as? String {
+            do { response = reply(forURL: url, categories: try Keychain.load()) }
+            catch { response = ["error": error.localizedDescription] }
+        } else {
+            response = ["error": "Ungültige Anfrage"]
+        }
+        let body = try! JSONSerialization.data(withJSONObject: response)
+        var size = UInt32(body.count)
+        FileHandle.standardOutput.write(Data(bytes: &size, count: 4) + body)
+    }
+
+    /// Registers this binary as native-messaging host for Chrome and Firefox (per user, no admin rights).
+    static func installManifests() {
+        guard let exe = Bundle.main.executablePath else { return }
+        let support = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support")
+        let targets: [(browserDir: String, key: String, value: String)] = [
+            ("Google/Chrome", "allowed_origins", "chrome-extension://\(chromeExtensionID)/"),
+            ("Mozilla", "allowed_extensions", firefoxExtensionID),
+        ]
+        for t in targets {
+            let browser = support.appendingPathComponent(t.browserDir)
+            guard FileManager.default.fileExists(atPath: browser.path) else { continue } // browser not installed
+            let dir = browser.appendingPathComponent("NativeMessagingHosts")
+            let manifest: [String: Any] = [
+                "name": name, "description": "TOTPass", "path": exe, "type": "stdio", t.key: [t.value],
+            ]
+            try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            try? JSONSerialization.data(withJSONObject: manifest, options: [.prettyPrinted, .withoutEscapingSlashes])
+                .write(to: dir.appendingPathComponent("\(name).json"))
+        }
+    }
+}

@@ -1,0 +1,42 @@
+{
+  "manifest_version": 3,
+  "name": "TOTPass",
+  "version": "1.0",
+  "description": "Füllt Einmalcodes aus der TOTPass-Menüleisten-App ins angeklickte Feld.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAlNnd9BPLka60QdRHdGFg+0Itpi+xAA6unm/6lzNYZAYXGUAVFmTKZsGHeHCQfsxyKAhscxgeNZKv/K0HjmpLqdyOhhG9KU3NxvdUGVUloKvPjuxICp3+COBnW2vgQKpBsKaS5sUMCaxhFNBEHij7O7QRm3xX8PvPVKwk1C2WTKvEBawBOZN56MClmF/jtZeAGucewjv8Wctexacyo28ulIuNB6jPEr/LiT2ZyUqxkcBEI6H6NNsxv99dE6Kxl+Qj1uq7z59nQyHrUt69SZc1/ZlWmlhDYe8VQi/645+bSWmvzo88m2titWdM+1Sa792g9yrb1c9WEXChdBe6jz6BlwIDAQAB",
+  "permissions": [
+    "nativeMessaging",
+    "contextMenus",
+    "activeTab",
+    "scripting"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "scripts": [
+      "background.js",
+      "fill.js"
+    ]
+  },
+  "action": {
+    "default_title": "OTP ausfüllen (TOTPass)"
+  },
+  "commands": {
+    "fill-otp": {
+      "suggested_key": {
+        "default": "Alt+Shift+O"
+      },
+      "description": "OTP ins fokussierte Feld ausfüllen"
+    }
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "totpass@follow-your-feet.com",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": {
+        "required": [
+          "none"
+        ]
+      }
+    }
+  }
+}
