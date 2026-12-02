@@ -45,6 +45,11 @@ enum Main {
         Keychain.delete(service: service)
         precondition(try! Keychain.load(service: service).isEmpty)
 
+        // Data written before the notes field existed must still load.
+        let legacy = #"[{"id":"\#(UUID())","name":"Alt","tokens":[{"id":"\#(UUID())","issuer":"X","account":"y","secret":"\#(secret)","url":""}]}]"#
+        let decoded = try! JSONDecoder().decode([Category].self, from: Data(legacy.utf8))
+        precondition(decoded[0].tokens[0].notes == nil && decoded[0].tokens[0].issuer == "X")
+
         let hit = NativeHost.reply(forURL: "https://www.paypal.com/", categories: cats)["matches"] as! [[String: String]]
         precondition(hit.count == 1 && hit[0]["code"]?.count == 6 && hit[0]["account"] == "a@b.c")
         precondition((NativeHost.reply(forURL: "https://example.com/", categories: cats)["matches"] as! [Any]).isEmpty)
@@ -698,6 +703,7 @@ struct TokenTile: View {
     let token: Token
     let categoryName: String
     let issuerLine: Bool
+    var codeOnly = false // just the code, centred (preview in the token form)
     @State private var copied = false
     @State private var hovering = false
 
@@ -707,15 +713,17 @@ struct TokenTile: View {
                 if issuerLine {
                     Text(shownIssuer.isEmpty ? " " : shownIssuer).font(.callout.weight(.semibold)).lineLimit(1)
                 }
-                Text(token.account.isEmpty ? " " : token.account)
-                    .font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                if !codeOnly {
+                    Text(token.account.isEmpty ? " " : token.account)
+                        .font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                }
                 TimelineView(.periodic(from: .now, by: 1)) { context in
                     Text(copied ? "Kopiert" : display(TOTP.code(secret: token.secret, at: context.date)))
                         .font(.system(size: 22, weight: .light, design: .monospaced))
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(8)
+            .frame(maxWidth: .infinity, alignment: codeOnly ? .center : .leading)
+            .padding(codeOnly ? 14 : 8)
             // Lighter under the pointer.
             .background(Color.primary.opacity(hovering ? 0.2 : 0.08), in: RoundedRectangle(cornerRadius: 8))
             .contentShape(RoundedRectangle(cornerRadius: 8))
@@ -785,10 +793,10 @@ struct TokenForm: View {
                                 Button(category.name) { state.category = category.name }
                             }
                         } label: {
-                            Image(systemName: "chevron.down")
+                            EmptyView() // the system draws the menu arrow
                         }
                         .menuStyle(.borderlessButton)
-                        .menuIndicator(.hidden) // the label already is a chevron
+                        .accessibilityLabel("Vorhandene Kategorie wählen")
                         .focusable(false) // otherwise Tab stops on the chevron instead of the next field
                         .fixedSize()
                         .disabled(store.categories.isEmpty)
@@ -811,14 +819,12 @@ struct TokenForm: View {
                     }
                 }
                 TextField("URL", text: $state.token.url, prompt: Text("für Browser-Ausfüllen, z. B. paypal.com"))
+                TextField("Notizen", text: Binding(get: { state.token.notes ?? "" },
+                                                   set: { state.token.notes = $0.isEmpty ? nil : $0 }),
+                          prompt: Text("nur hier sichtbar"), axis: .vertical)
+                    .lineLimit(3...8)
             }
             if let problem { Text(problem).font(.caption).foregroundStyle(.red) }
-            // Live preview as soon as the secret is valid; a click copies the code, saved or not.
-            if TOTP.code(secret: cleanSecret) != nil {
-                TokenTile(token: Token(issuer: state.token.issuer, account: state.token.account, secret: cleanSecret),
-                          categoryName: "", issuerLine: true)
-                    .frame(width: 220)
-            }
             HStack {
                 if let onDelete {
                     // Two clicks to delete: a lost secret cannot be recovered.
@@ -829,6 +835,10 @@ struct TokenForm: View {
                 Spacer()
                 if let onCancel { Button("Abbrechen", action: onCancel).keyboardShortcut(.cancelAction) }
                 Button("Speichern", action: save).keyboardShortcut(.defaultAction).disabled(!changed)
+            }
+            // Live preview as soon as the secret is valid; a click copies the code, saved or not.
+            if TOTP.code(secret: cleanSecret) != nil {
+                TokenTile(token: Token(secret: cleanSecret), categoryName: "", issuerLine: false, codeOnly: true)
             }
         }
         .textFieldStyle(.roundedBorder)
