@@ -20,6 +20,7 @@ Requires macOS 13 or later; the iPhone app requires iOS 17 or later. The interfa
 - `Sources/Shared/` – TOTP, the token model, keychain storage and the store; compiled into both apps.
 - `Sources/TOTPass/` – the macOS app (AppKit status item, SwiftUI views, native messaging host).
 - `Sources/TOTPassiOS/` – the iPhone app (SwiftUI).
+- `Resources/` – the app icon for both apps; `swift tools/make-icons.swift` draws it again.
 - `TOTPass.xcodeproj` – targets `TOTPass` (macOS) and `TOTPassiOS`. `Package.swift` builds the macOS app only.
 
 ## Build
