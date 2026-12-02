@@ -165,25 +165,25 @@ final class Store: ObservableObject {
         categories = cats
     }
 
-    /// Drop a token on another token (`onto`) or on a category (append).
-    /// Same list: lands where the target was (so dragging down goes after it, up goes before it).
-    func moveToken(_ id: UUID, toCategory categoryID: UUID, onto targetID: UUID? = nil) {
-        guard id != targetID else { return }
+    /// Moves a token to `index` of a category. The index counts the list as it is before the move
+    /// (drag-and-drop convention), so moving down within one category is corrected by one.
+    func moveToken(_ id: UUID, toCategory categoryID: UUID, at index: Int) {
         var cats = categories
         guard let to = cats.firstIndex(where: { $0.id == categoryID }),
               let from = cats.firstIndex(where: { $0.tokens.contains { $0.id == id } }),
               let fromIndex = cats[from].tokens.firstIndex(where: { $0.id == id }) else { return }
-        let targetIndex = targetID.flatMap { t in cats[to].tokens.firstIndex { $0.id == t } }
         let token = cats[from].tokens.remove(at: fromIndex)
-        cats[to].tokens.insert(token, at: min(targetIndex ?? cats[to].tokens.count, cats[to].tokens.count))
+        let target = from == to && fromIndex < index ? index - 1 : index
+        cats[to].tokens.insert(token, at: min(max(target, 0), cats[to].tokens.count))
         categories = cats
     }
 
-    func moveCategory(_ id: UUID, onto targetID: UUID) {
-        guard id != targetID, let from = categories.firstIndex(where: { $0.id == id }),
-              let to = categories.firstIndex(where: { $0.id == targetID }) else { return }
+    /// Same convention as `moveToken`: `index` refers to the order before the move.
+    func moveCategory(_ id: UUID, to index: Int) {
+        guard let from = categories.firstIndex(where: { $0.id == id }) else { return }
         var cats = categories
-        cats.insert(cats.remove(at: from), at: to)
+        let category = cats.remove(at: from)
+        cats.insert(category, at: min(max(from < index ? index - 1 : index, 0), cats.count))
         categories = cats
     }
 

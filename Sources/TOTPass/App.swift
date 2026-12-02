@@ -49,12 +49,17 @@ enum Main {
         store.upsert(second, category: "")
         precondition(store.categories.map(\.name) == ["PayPal", Store.unsorted])
         precondition(store.categoryName(of: second.id) == Store.unsorted)
-        store.moveToken(second.id, toCategory: cats[0].id, onto: token.id)
+        store.moveToken(second.id, toCategory: cats[0].id, at: 0)
         precondition(store.categories[0].tokens.map(\.issuer) == ["Amazon", "PayPal"])
-        store.moveToken(second.id, toCategory: cats[0].id, onto: token.id)
+        store.moveToken(second.id, toCategory: cats[0].id, at: 2) // down within the list: lands at the end
         precondition(store.categories[0].tokens.map(\.issuer) == ["PayPal", "Amazon"])
-        store.moveCategory(store.categories[1].id, onto: cats[0].id)
+        store.moveToken(second.id, toCategory: cats[0].id, at: 1) // dropped right where it is: no change
+        precondition(store.categories[0].tokens.map(\.issuer) == ["PayPal", "Amazon"])
+        store.moveCategory(store.categories[1].id, to: 0)
         precondition(store.categories.map(\.name) == [Store.unsorted, "PayPal"])
+        store.moveCategory(store.categories[0].id, to: 2)
+        precondition(store.categories.map(\.name) == ["PayPal", Store.unsorted])
+        store.moveCategory(store.categories[1].id, to: 0)
         store.pruneEmptyCategories()
         precondition(store.categories.map(\.name) == ["PayPal"])
         store.upsert(second, category: "paypal") // same token, same category: stays in place
@@ -169,6 +174,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             guard let window, let content = window.contentView else { exit(1) }
             let all = fields(content)
             print("tabtest fields:", all.map { $0.placeholderString ?? "?" })
+            func outline(_ view: NSView) -> NSOutlineView? { view as? NSOutlineView ?? view.subviews.lazy.compactMap(outline).first }
+            if let list = outline(content) {
+                let tokens = store.categories.map(\.tokens.count).reduce(0, +)
+                print("tabtest outline rows:", list.numberOfRows, "expected:", store.categories.count + tokens)
+            }
             print("tabtest start:", focusedField())
             if !(window.firstResponder is NSTextView), let first = all.first { window.makeFirstResponder(first) }
             var seen = [focusedField()]
@@ -297,10 +307,6 @@ struct TokensTab: View {
     @EnvironmentObject private var store: Store
     @EnvironmentObject private var manager: Manager
     @State private var selection: UUID?
-    @State private var collapsed: Set<UUID> = []
-    /// Payload ("t:<uuid>" / "c:<uuid>") of what is being dragged, and of the row or header under the pointer.
-    @State private var dragging: String?
-    @State private var targeted: String?
 
     var body: some View {
         HStack(spacing: 0) {
@@ -315,29 +321,10 @@ struct TokensTab: View {
 
     private var sidebar: some View {
         VStack(spacing: 0) {
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 4) {
-                    ForEach(store.categories) { category in
-                        VStack(alignment: .leading, spacing: 2) {
-                            header(category)
-                            if !collapsed.contains(category.id) {
-                                ForEach(category.tokens) { token in row(token, in: category) }
-                            }
-                        }
-                        // Line where a dragged category would land: above this one, or below it when coming from above.
-                        .overlay(alignment: categoryLandsAfter(category) ? .bottom : .top) {
-                            if categoryIsTarget(category) { dropLine }
-                        }
-                    }
-                }
-                .padding(8)
-            }
-            // A cancelled drag sends no "ended" event; the next plain mouse move clears its traces.
-            .onContinuousHover { _ in
-                if NSEvent.pressedMouseButtons == 0, dragging != nil || targeted != nil {
-                    dragging = nil
-                    targeted = nil
-                }
+            SidebarOutline(store: store, categories: store.categories,
+                           selection: manager.form == nil ? selection : nil) { id in
+                manager.form = nil
+                selection = id
             }
             if let error = store.error {
                 Text(error).font(.caption).foregroundStyle(.red).padding(8)
@@ -356,117 +343,6 @@ struct TokensTab: View {
         }
     }
 
-    private var dropLine: some View {
-        Capsule().fill(Color.accentColor).frame(height: 3).allowsHitTesting(false)
-    }
-
-    private var draggingToken: UUID? { dragging.flatMap { $0.hasPrefix("t:") ? UUID(uuidString: String($0.dropFirst(2))) : nil } }
-    private var draggingCategory: UUID? { dragging.flatMap { $0.hasPrefix("c:") ? UUID(uuidString: String($0.dropFirst(2))) : nil } }
-
-    /// A dragged category targets this one when the pointer is over its header or any of its rows.
-    private func categoryIsTarget(_ category: Category) -> Bool {
-        guard let dragged = draggingCategory, dragged != category.id, let targeted else { return false }
-        return targeted == "c:\(category.id.uuidString)" || category.tokens.contains { targeted == "t:\($0.id.uuidString)" }
-    }
-
-    /// Mirrors Store.moveCategory: the dragged one takes the target's place, so coming from above it ends up below.
-    private func categoryLandsAfter(_ category: Category) -> Bool {
-        guard let from = store.categories.firstIndex(where: { $0.id == draggingCategory }),
-              let to = store.categories.firstIndex(where: { $0.id == category.id }) else { return false }
-        return from < to
-    }
-
-    /// Mirrors Store.moveToken: within one category a token dragged downwards lands below the target.
-    private func tokenLandsAfter(_ token: Token, in category: Category) -> Bool {
-        guard let from = category.tokens.firstIndex(where: { $0.id == draggingToken }),
-              let to = category.tokens.firstIndex(where: { $0.id == token.id }) else { return false }
-        return from < to
-    }
-
-    private func track(_ key: String) -> (Bool) -> Void {
-        { inside in if inside { targeted = key } else if targeted == key { targeted = nil } }
-    }
-
-    private func dragPreview(_ text: String, payload: String) -> some View {
-        Text(text)
-            .padding(.horizontal, 10).padding(.vertical, 5)
-            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 6))
-            .onAppear { dragging = payload } // the preview appears exactly when a drag starts
-    }
-
-    /// Click folds the category; drag sorts categories; tokens can be dropped onto it.
-    private func header(_ category: Category) -> some View {
-        let key = "c:\(category.id.uuidString)"
-        let tokenDropsHere = draggingToken != nil && targeted == key
-        return HStack(spacing: 6) {
-            Image(systemName: "chevron.right")
-                .font(.caption.bold())
-                .rotationEffect(.degrees(collapsed.contains(category.id) ? 0 : 90))
-            Text(category.name).font(.subheadline.bold())
-            Spacer()
-            Text("\(category.tokens.count)").font(.caption)
-        }
-        .foregroundStyle(.secondary)
-        .padding(.vertical, 5)
-        .padding(.horizontal, 6)
-        // A token dropped on the header goes to the end of this category.
-        .background(tokenDropsHere ? Color.accentColor.opacity(0.25) : .clear, in: RoundedRectangle(cornerRadius: 6))
-        .opacity(dragging == key ? 0.4 : 1)
-        .contentShape(Rectangle())
-        .onTapGesture { collapsed.formSymmetricDifference([category.id]) }
-        .draggable(key) { dragPreview(category.name, payload: key) }
-        .dropDestination(for: String.self, action: { items, _ in drop(items, on: category) }, isTargeted: track(key))
-    }
-
-    private func row(_ token: Token, in category: Category) -> some View {
-        let key = "t:\(token.id.uuidString)"
-        let showLine = draggingToken != nil && draggingToken != token.id && targeted == key
-        return VStack(alignment: .leading, spacing: 1) {
-            if !token.issuer.isEmpty { Text(token.issuer).fontWeight(.medium).lineLimit(1) }
-            if !token.account.isEmpty {
-                Text(token.account)
-                    .font(token.issuer.isEmpty ? .body : .caption)
-                    .foregroundStyle(token.issuer.isEmpty ? .primary : .secondary)
-                    .lineLimit(1).truncationMode(.middle)
-            }
-        }
-        .padding(.vertical, 4)
-        .padding(.leading, 24)
-        .padding(.trailing, 6)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(selection == token.id && manager.form == nil ? Color.accentColor.opacity(0.3) : .clear,
-                    in: RoundedRectangle(cornerRadius: 6))
-        .opacity(dragging == key ? 0.4 : 1)
-        .overlay(alignment: tokenLandsAfter(token, in: category) ? .bottom : .top) {
-            if showLine { dropLine.padding(.leading, 20) }
-        }
-        .contentShape(Rectangle())
-        .onTapGesture {
-            manager.form = nil
-            selection = token.id
-        }
-        .draggable(key) {
-            dragPreview([token.issuer, token.account].filter { !$0.isEmpty }.joined(separator: " · "), payload: key)
-        }
-        .dropDestination(for: String.self, action: { items, _ in drop(items, on: category, onto: token) }, isTargeted: track(key))
-    }
-
-    /// Drag payloads are "t:<token uuid>" or "c:<category uuid>".
-    private func drop(_ items: [String], on category: Category, onto token: Token? = nil) -> Bool {
-        dragging = nil
-        targeted = nil
-        guard let item = items.first, let id = UUID(uuidString: String(item.dropFirst(2))) else { return false }
-        if item.hasPrefix("t:") {
-            store.moveToken(id, toCategory: category.id, onto: token?.id)
-            collapsed.remove(category.id)
-        } else if item.hasPrefix("c:") {
-            store.moveCategory(id, onto: category.id)
-        } else {
-            return false
-        }
-        return true
-    }
-
     @ViewBuilder
     private var detail: some View {
         if let form = manager.form {
@@ -483,6 +359,220 @@ struct TokensTab: View {
                 .id("\(id)-\(category.id)") // fresh form when another entry is picked or it moves category
         } else {
             Text("Eintrag in der Seitenleiste auswählen oder neuen Token anlegen.").foregroundStyle(.secondary)
+        }
+    }
+}
+
+/// The sidebar as a native NSOutlineView. AppKit supplies what SwiftUI drag-and-drop lacks:
+/// the insertion line, auto-scroll at the edges while dragging, and a plain "move" cursor.
+struct SidebarOutline: NSViewRepresentable {
+    let store: Store
+    let categories: [Category]
+    let selection: UUID?
+    let onSelect: (UUID) -> Void
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    func makeNSView(context: Context) -> NSScrollView {
+        let outline = NSOutlineView()
+        let column = NSTableColumn(identifier: NSUserInterfaceItemIdentifier("main"))
+        outline.addTableColumn(column)
+        outline.outlineTableColumn = column
+        outline.headerView = nil
+        outline.style = .sourceList
+        outline.indentationPerLevel = 8
+        outline.dataSource = context.coordinator
+        outline.delegate = context.coordinator
+        outline.registerForDraggedTypes([Coordinator.dragType])
+        outline.setDraggingSourceOperationMask(.move, forLocal: true)
+        context.coordinator.outline = outline
+        let scroll = NSScrollView()
+        scroll.documentView = outline
+        scroll.hasVerticalScroller = true
+        scroll.drawsBackground = false
+        return scroll
+    }
+
+    func updateNSView(_ scroll: NSScrollView, context: Context) {
+        context.coordinator.parent = self
+        context.coordinator.sync()
+    }
+
+    /// Outline items must be objects with a stable identity; one node per category or token id.
+    final class Node: NSObject {
+        let id: UUID
+        let isCategory: Bool
+        init(id: UUID, isCategory: Bool) {
+            self.id = id
+            self.isCategory = isCategory
+        }
+    }
+
+    final class Coordinator: NSObject, NSOutlineViewDataSource, NSOutlineViewDelegate {
+        static let dragType = NSPasteboard.PasteboardType("com.totpass.node")
+        var parent: SidebarOutline
+        weak var outline: NSOutlineView?
+        private var categories: [Category] = []
+        private var nodes: [UUID: Node] = [:]
+        private var collapsed: Set<UUID> = []
+        private var loaded = false
+        private var syncing = false // our own reload/selection must not echo back as user actions
+
+        init(_ parent: SidebarOutline) { self.parent = parent }
+
+        private func node(_ id: UUID, category: Bool) -> Node {
+            if let node = nodes[id] { return node }
+            let node = Node(id: id, isCategory: category)
+            nodes[id] = node
+            return node
+        }
+
+        private func category(_ id: UUID) -> Category? { categories.first { $0.id == id } }
+        private func categoryID(ofToken id: UUID) -> UUID? { categories.first { $0.tokens.contains { $0.id == id } }?.id }
+
+        func sync() {
+            guard let outline else { return }
+            syncing = true
+            defer { syncing = false }
+            if !loaded || categories != parent.categories {
+                loaded = true
+                categories = parent.categories
+                outline.reloadData()
+                for category in categories where !collapsed.contains(category.id) {
+                    outline.expandItem(node(category.id, category: true))
+                }
+            }
+            let row = parent.selection.map { outline.row(forItem: node($0, category: false)) } ?? -1
+            if row != outline.selectedRow {
+                if row >= 0 { outline.selectRowIndexes([row], byExtendingSelection: false) } else { outline.deselectAll(nil) }
+            }
+        }
+
+        // MARK: Data
+
+        func outlineView(_ outlineView: NSOutlineView, numberOfChildrenOfItem item: Any?) -> Int {
+            guard let node = item as? Node else { return categories.count }
+            return category(node.id)?.tokens.count ?? 0
+        }
+
+        func outlineView(_ outlineView: NSOutlineView, child index: Int, ofItem item: Any?) -> Any {
+            guard let parentNode = item as? Node, let category = category(parentNode.id) else {
+                return node(categories[index].id, category: true)
+            }
+            return node(category.tokens[index].id, category: false)
+        }
+
+        func outlineView(_ outlineView: NSOutlineView, isItemExpandable item: Any) -> Bool {
+            (item as? Node)?.isCategory == true
+        }
+
+        // MARK: Rows
+
+        func outlineView(_ outlineView: NSOutlineView, viewFor tableColumn: NSTableColumn?, item: Any) -> NSView? {
+            guard let node = item as? Node else { return nil }
+            if node.isCategory, let category = category(node.id) {
+                return NSHostingView(rootView: HStack {
+                    Text(category.name).font(.subheadline.bold())
+                    Spacer()
+                    Text("\(category.tokens.count)").font(.caption)
+                }
+                .foregroundStyle(.secondary)
+                .padding(.trailing, 4)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading))
+            }
+            guard let token = categories.flatMap(\.tokens).first(where: { $0.id == node.id }) else { return nil }
+            return NSHostingView(rootView: VStack(alignment: .leading, spacing: 1) {
+                if !token.issuer.isEmpty { Text(token.issuer).fontWeight(.medium).lineLimit(1) }
+                if !token.account.isEmpty {
+                    Text(token.account)
+                        .font(token.issuer.isEmpty ? .body : .caption)
+                        .foregroundStyle(token.issuer.isEmpty ? .primary : .secondary)
+                        .lineLimit(1).truncationMode(.middle)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading))
+        }
+
+        func outlineView(_ outlineView: NSOutlineView, heightOfRowByItem item: Any) -> CGFloat {
+            guard let node = item as? Node, !node.isCategory,
+                  let token = categories.flatMap(\.tokens).first(where: { $0.id == node.id }) else { return 26 }
+            return token.issuer.isEmpty || token.account.isEmpty ? 26 : 38
+        }
+
+        func outlineView(_ outlineView: NSOutlineView, shouldSelectItem item: Any) -> Bool {
+            (item as? Node)?.isCategory == false
+        }
+
+        func outlineViewSelectionDidChange(_ notification: Notification) {
+            guard !syncing, let outline, let node = outline.item(atRow: outline.selectedRow) as? Node, !node.isCategory else { return }
+            parent.onSelect(node.id)
+        }
+
+        func outlineViewItemDidCollapse(_ notification: Notification) {
+            if !syncing, let node = notification.userInfo?["NSObject"] as? Node { collapsed.insert(node.id) }
+        }
+
+        func outlineViewItemDidExpand(_ notification: Notification) {
+            if !syncing, let node = notification.userInfo?["NSObject"] as? Node { collapsed.remove(node.id) }
+        }
+
+        // MARK: Drag and drop
+
+        func outlineView(_ outlineView: NSOutlineView, pasteboardWriterForItem item: Any) -> NSPasteboardWriting? {
+            guard let node = item as? Node else { return nil }
+            let pasteboardItem = NSPasteboardItem()
+            pasteboardItem.setString((node.isCategory ? "c:" : "t:") + node.id.uuidString, forType: Coordinator.dragType)
+            return pasteboardItem
+        }
+
+        private func dragged(_ info: NSDraggingInfo) -> Node? {
+            guard let text = info.draggingPasteboard.string(forType: Coordinator.dragType),
+                  let id = UUID(uuidString: String(text.dropFirst(2))) else { return nil }
+            return node(id, category: text.hasPrefix("c:"))
+        }
+
+        /// Steers AppKit's proposal to a legal spot, so the insertion line always shows where the item will land:
+        /// categories only between categories, tokens only inside a category.
+        func outlineView(_ outlineView: NSOutlineView, validateDrop info: NSDraggingInfo,
+                         proposedItem item: Any?, proposedChildIndex index: Int) -> NSDragOperation {
+            guard let dragged = dragged(info), !categories.isEmpty else { return [] }
+            let target = item as? Node
+            if dragged.isCategory {
+                if let target {
+                    // Over a category or one of its tokens: line above that category.
+                    let id = target.isCategory ? target.id : categoryID(ofToken: target.id)
+                    guard let position = categories.firstIndex(where: { $0.id == id }) else { return [] }
+                    outlineView.setDropItem(nil, dropChildIndex: position)
+                } else if index < 0 {
+                    outlineView.setDropItem(nil, dropChildIndex: categories.count) // empty area below: to the end
+                }
+                return .move
+            }
+            if let target {
+                if target.isCategory { return .move } // between its tokens, or on the header = append
+                // On a token: insert right above it.
+                guard let id = categoryID(ofToken: target.id), let category = category(id),
+                      let position = category.tokens.firstIndex(where: { $0.id == target.id }) else { return [] }
+                outlineView.setDropItem(node(id, category: true), dropChildIndex: position)
+                return .move
+            }
+            // Between two categories (or below all): end of the category above.
+            let above = categories[index <= 0 ? (index < 0 ? categories.count - 1 : 0) : index - 1]
+            outlineView.setDropItem(node(above.id, category: true), dropChildIndex: index == 0 ? 0 : above.tokens.count)
+            return .move
+        }
+
+        func outlineView(_ outlineView: NSOutlineView, acceptDrop info: NSDraggingInfo, item: Any?, childIndex index: Int) -> Bool {
+            guard let dragged = dragged(info) else { return false }
+            if dragged.isCategory {
+                parent.store.moveCategory(dragged.id, to: index < 0 ? categories.count : index)
+            } else if let target = item as? Node, target.isCategory, let category = category(target.id) {
+                collapsed.remove(target.id)
+                parent.store.moveToken(dragged.id, toCategory: target.id, at: index < 0 ? category.tokens.count : index)
+            } else {
+                return false
+            }
+            return true
         }
     }
 }
@@ -627,6 +717,7 @@ struct TokenForm: View {
                             Image(systemName: "chevron.down")
                         }
                         .menuStyle(.borderlessButton)
+                        .menuIndicator(.hidden) // the label already is a chevron
                         .focusable(false) // otherwise Tab stops on the chevron instead of the next field
                         .fixedSize()
                         .disabled(store.categories.isEmpty)
