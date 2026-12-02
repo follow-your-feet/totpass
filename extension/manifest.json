@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "TOTPass",
   "version": "1.0",
-  "description": "Füllt Einmalcodes aus der TOTPass-Menüleisten-App ins angeklickte Feld.",
+  "description": "Fills one-time codes from the TOTPass macOS menu bar app into the field you clicked.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAlNnd9BPLka60QdRHdGFg+0Itpi+xAA6unm/6lzNYZAYXGUAVFmTKZsGHeHCQfsxyKAhscxgeNZKv/K0HjmpLqdyOhhG9KU3NxvdUGVUloKvPjuxICp3+COBnW2vgQKpBsKaS5sUMCaxhFNBEHij7O7QRm3xX8PvPVKwk1C2WTKvEBawBOZN56MClmF/jtZeAGucewjv8Wctexacyo28ulIuNB6jPEr/LiT2ZyUqxkcBEI6H6NNsxv99dE6Kxl+Qj1uq7z59nQyHrUt69SZc1/ZlWmlhDYe8VQi/645+bSWmvzo88m2titWdM+1Sa792g9yrb1c9WEXChdBe6jz6BlwIDAQAB",
   "permissions": [
     "nativeMessaging",
@@ -18,7 +18,13 @@
     ]
   },
   "action": {
-    "default_title": "OTP ausfüllen (TOTPass)"
+    "default_title": "OTP ausfüllen (TOTPass)",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
   },
   "commands": {
     "fill-otp": {
@@ -38,5 +44,12 @@
         ]
       }
     }
-  }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "homepage_url": "https://github.com/follow-your-feet/totpass"
 }
