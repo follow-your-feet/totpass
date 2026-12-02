@@ -7,6 +7,8 @@ struct Token: Codable, Identifiable, Equatable {
     var account = ""
     var secret = ""
     var url = ""
+    /// Optional so that tokens saved before this field existed still decode.
+    var notes: String?
 
     /// True if `pageURL` is on the token's host or a subdomain of it.
     func matches(pageURL: String) -> Bool {
@@ -26,7 +28,10 @@ struct Category: Codable, Identifiable, Equatable {
     var tokens: [Token] = []
 }
 
-/// All tokens live as one JSON blob in a single login-keychain item.
+/// All tokens live as one JSON blob in a single keychain item.
+/// Synced builds (macOS via Xcode, iOS) keep it in the iCloud-synced data protection keychain. No access
+/// group is named in the queries, so the item lands in the first group of `keychain-access-groups`;
+/// both targets sign with the same `TOTPass.entitlements`, which lists exactly one group.
 enum Keychain {
     static let defaultService = "com.totpass.app"
 
@@ -39,10 +44,15 @@ enum Keychain {
 
     /// True when the build carries the keychain entitlement (Xcode build with provisioning profile).
     /// Then tokens go to the iCloud-synced keychain; otherwise to the local login keychain.
+    /// iOS has no login keychain and every app has an access group, so it always syncs.
+    #if os(macOS)
     static let synced: Bool = {
         guard let task = SecTaskCreateFromSelf(nil) else { return false }
         return SecTaskCopyValueForEntitlement(task, "keychain-access-groups" as CFString, nil) != nil
     }()
+    #else
+    static let synced = true
+    #endif
 
     private static func query(_ service: String, _ synced: Bool) -> [String: Any] {
         var q: [String: Any] = [kSecClass as String: kSecClassGenericPassword,
@@ -81,6 +91,25 @@ enum Keychain {
     static func delete(service: String = defaultService, synced: Bool = synced) {
         SecItemDelete(query(service, synced) as CFDictionary)
     }
+
+    #if os(macOS)
+    struct LocalNotEmpty: LocalizedError {
+        var errorDescription: String? { "The local keychain already holds different tokens; nothing was changed." }
+    }
+
+    /// Moves the tokens from the synced keychain back to the local login keychain and returns how many.
+    /// The synced copy is deleted only after the local one is proven readable.
+    static func moveSyncedToLocal(service: String = defaultService) throws -> Int {
+        let tokens = try load(service: service, synced: true)
+        guard !tokens.isEmpty else { return 0 }
+        let local = try load(service: service, synced: false)
+        guard local.isEmpty || local == tokens else { throw LocalNotEmpty() }
+        try save(tokens, service: service, synced: false)
+        guard try load(service: service, synced: false) == tokens else { throw LocalNotEmpty() }
+        delete(service: service, synced: true)
+        return tokens.flatMap(\.tokens).count
+    }
+    #endif
 }
 
 final class Store: ObservableObject {
@@ -109,11 +138,14 @@ final class Store: ObservableObject {
                 categories = renamed
             }
             // One-time: data from the "one group per issuer" version -> single-token groups collapse into "Sonstiges".
+            // macOS only: that version never existed on iOS, and a fresh iPhone must not regroup synced tokens.
+            #if os(macOS)
             if !UserDefaults.standard.bool(forKey: "singlesMerged") {
                 UserDefaults.standard.set(true, forKey: "singlesMerged")
                 let merged = Store.mergingSingles(categories)
                 if merged != categories { try Keychain.save(merged); categories = merged }
             }
+            #endif
         } catch {
             canSave = false
             self.error = error.localizedDescription + " — Tokens nicht geladen, Speichern gesperrt."
@@ -134,6 +166,16 @@ final class Store: ObservableObject {
     private func save() {
         guard canSave else { return }
         do { try Keychain.save(categories); error = nil } catch { self.error = error.localizedDescription }
+    }
+
+    /// Picks up what another device synced into the keychain. Call when the UI comes to the front.
+    // ponytail: the whole list is one item, so the last writer wins. Reloading before showing keeps
+    // the window small; per-token items if two devices ever get edited at the same time.
+    func reload() {
+        guard canSave, let fresh = try? Keychain.load(), fresh != categories else { return }
+        canSave = false
+        categories = fresh
+        canSave = true
     }
 
     func categoryName(of tokenID: UUID) -> String {

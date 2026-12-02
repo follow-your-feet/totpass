@@ -7,6 +7,8 @@ enum Main {
     static func main() {
         if CommandLine.arguments.contains("--selftest") {
             selfTest()
+        } else if CommandLine.arguments.contains("--move-to-local") {
+            moveToLocal()
         } else if NativeHost.isInvokedByBrowser {
             NativeHost.run()
         } else {
@@ -15,6 +17,21 @@ enum Main {
             NSApplication.shared.delegate = delegate
             NSApp.setActivationPolicy(.accessory)
             NSApp.run()
+        }
+    }
+
+    /// `TOTPass --move-to-local`: moves the tokens from the iCloud-synced keychain back to the local login
+    /// keychain. Needed once before the signing team changes, because the synced item belongs to the
+    /// team's access group and a build signed by another team cannot see it (see README).
+    static func moveToLocal() {
+        do {
+            guard Keychain.synced else { return print("This build already uses the local keychain; nothing to move.") }
+            let count = try Keychain.moveSyncedToLocal()
+            print(count == 0 ? "No tokens in the synced keychain; nothing to move."
+                             : "Moved \(count) tokens to the local keychain and removed them from iCloud Keychain.")
+        } catch {
+            print(error.localizedDescription)
+            exit(1)
         }
     }
 
@@ -83,6 +100,23 @@ enum Main {
         let merged = Store.mergingSingles([Category(name: "A", tokens: [token]), Category(name: "B", tokens: [token, second]),
                                            Category(name: "C", tokens: [second])])
         precondition(merged.map(\.name) == ["B", Store.unsorted] && merged[1].tokens.count == 2)
+        // Tokens saved before `notes` existed must still decode, and notes must survive a round trip.
+        let old = try! JSONDecoder().decode([Category].self, from: Data(#"[{"id":"\#(UUID())","name":"A","tokens":[{"id":"\#(UUID())","issuer":"I","account":"a","secret":"\#(secret)","url":""}]}]"#.utf8))
+        precondition(old[0].tokens[0].notes == nil && old[0].tokens[0].issuer == "I")
+        let noted = [Category(name: "N", tokens: [Token(issuer: "I", secret: secret, notes: "Backup-Codes im Tresor")])]
+        precondition(try! JSONDecoder().decode([Category].self, from: JSONEncoder().encode(noted)) == noted)
+        if Keychain.synced { // needs the entitlement, so only the Xcode build can check the move
+            try! Keychain.save(cats, service: service, synced: true)
+            try! Keychain.save(noted, service: service, synced: false)
+            precondition((try? Keychain.moveSyncedToLocal(service: service)) == nil) // different local tokens: refused
+            precondition(try! Keychain.load(service: service, synced: true) == cats) // ... and nothing deleted
+            Keychain.delete(service: service, synced: false)
+            precondition(try! Keychain.moveSyncedToLocal(service: service) == 1)
+            precondition(try! Keychain.load(service: service, synced: false) == cats)
+            precondition(try! Keychain.load(service: service, synced: true).isEmpty)
+            precondition(try! Keychain.moveSyncedToLocal(service: service) == 0)
+            Keychain.delete(service: service, synced: false)
+        }
         print("selftest ok, keychain: \(Keychain.synced ? "iCloud-synced" : "local")")
     }
 }
@@ -140,6 +174,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         guard let button = statusItem.button else { return }
         if popover.isShown { return popover.performClose(nil) }
         NSApp.activate(ignoringOtherApps: true)
+        store.reload() // another device may have changed the synced tokens
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         popover.contentViewController?.view.window?.makeKey()
     }
@@ -208,6 +243,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     private func showWindow(tab: Int) {
+        store.reload()
         if window == nil {
             tabs.tabStyle = .toolbar // icon tabs in the title bar, like a classic preferences window
             let pages: [(String, String, AnyView)] = [

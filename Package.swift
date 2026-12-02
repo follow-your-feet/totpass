@@ -4,5 +4,5 @@ import PackageDescription
 let package = Package(
     name: "TOTPass",
     platforms: [.macOS(.v13)],
-    targets: [.executableTarget(name: "TOTPass", path: "Sources/TOTPass")]
+    targets: [.executableTarget(name: "TOTPass", path: "Sources", exclude: ["TOTPassiOS"])]
 )
