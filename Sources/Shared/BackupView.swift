@@ -66,8 +66,25 @@ struct BackupButtons: View {
     @State private var result: String?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
+        #if os(iOS)
+        rows // inside a list section: every part its own row
+        #else
+        VStack(alignment: .leading, spacing: 6) { rows }
+        #endif
+    }
+
+    @ViewBuilder private var rows: some View {
+            #if os(iOS)
+            buttons
+            #else
+            HStack { buttons }
+            #endif
+            Text("Import: TOTPass-Backup, OTP-Manager-JSON, Bilder mit QR-Code (otpauth oder Google Authenticator).")
+                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            if let result { Text(result).font(.caption).fixedSize(horizontal: false, vertical: true) }
+    }
+
+    @ViewBuilder private var buttons: some View {
                 Menu("Exportieren") {
                     ForEach(ExportFormat.allCases) { choice in
                         Button(choice.rawValue + " …") {
@@ -131,11 +148,6 @@ struct BackupButtons: View {
                         return backups.joined(separator: " ")
                     }
                 }
-            }
-            Text("Import: TOTPass-Backup, OTP-Manager-JSON, Bilder mit QR-Code (otpauth oder Google Authenticator).")
-                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            if let result { Text(result).font(.caption).fixedSize(horizontal: false, vertical: true) }
-        }
     }
 
     private func report(_ work: () throws -> String) {

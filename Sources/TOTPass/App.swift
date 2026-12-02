@@ -155,6 +155,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private let store = Store()
     private let manager = Manager()
     private let popover = NSPopover()
+    private let bubbleScreen = BubbleScreen()
     private let tabs = NSTabViewController()
     private var statusItem: NSStatusItem!
     private var window: NSWindow?
@@ -181,10 +182,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         NSApp.mainMenu = NSMenu()
         NSApp.mainMenu?.addItem(editItem)
 
-        let host = NSHostingController(rootView: BubbleView().environmentObject(store))
+        let host = NSHostingController(rootView: BubbleView().environmentObject(store).environmentObject(bubbleScreen))
         host.sizingOptions = .preferredContentSize // popover follows the SwiftUI content size
         popover.contentViewController = host
         popover.behavior = .transient
+        // Displays came or went (dock unplugged): an open bubble has the old size and place.
+        NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.popover.performClose(nil); self?.measureScreen() }
+        }
         HotKey.action = { [weak self] in self?.togglePopover() }
         HotKey.apply()
         if CommandLine.arguments.contains("--tabtest") { runTabTest() }
@@ -202,9 +207,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         Auth.gate("lockApp", "Codes anzeigen") { [self] in
             NSApp.activate(ignoringOtherApps: true)
             store.reload() // another device may have changed the synced tokens
+            measureScreen()
             popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
             popover.contentViewController?.view.window?.makeKey()
         }
+    }
+
+    /// The bubble is limited by the display that carries the status item, not the one with keyboard focus.
+    private func measureScreen() {
+        guard let size = (statusItem.button?.window?.screen ?? NSScreen.main)?.visibleFrame.size else { return }
+        if size != bubbleScreen.size { bubbleScreen.size = size }
     }
 
     private func showMenu() {
@@ -321,6 +333,11 @@ struct FormState {
     var isNew: Bool
 }
 
+/// Usable size of the display under the status item; set by the app delegate on every opening.
+final class BubbleScreen: ObservableObject {
+    @Published var size = NSScreen.main?.visibleFrame.size ?? CGSize(width: 1440, height: 800)
+}
+
 /// The popover: progress bar and tokens, nothing else. Clicking a token copies its code.
 struct BubbleView: View {
     @EnvironmentObject private var store: Store
@@ -330,7 +347,8 @@ struct BubbleView: View {
     @State private var gridHeight: CGFloat = 20
     @State private var resizeStart: (mouseX: CGFloat, width: CGFloat)?
 
-    private var screen: CGSize { NSScreen.main?.visibleFrame.size ?? CGSize(width: 1440, height: 800) }
+    @EnvironmentObject private var bubbleScreen: BubbleScreen
+    private var screen: CGSize { bubbleScreen.size }
     private var width: CGFloat {
         min(max(storedWidth > 0 ? storedWidth : Double(min(max(storedColumns, 1), 10)) * 200 + 28, 360), screen.width - 20)
     }

@@ -52,7 +52,6 @@ struct SettingsSheet: View {
                 }
                 Section("Import / Export") { BackupButtons() }
             }
-            .buttonStyle(.borderless) // two buttons in one row: each takes only its own taps
             .navigationTitle("Einstellungen")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Fertig") { dismiss() } } }
@@ -151,11 +150,11 @@ struct TokenRow: View {
         Button(action: copy) {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    // The issuer is left out when the category already says it.
-                    if !token.issuer.isEmpty, token.issuer.caseInsensitiveCompare(categoryName) != .orderedSame {
-                        Text(token.issuer).font(.callout.weight(.semibold)).lineLimit(1)
-                    }
-                    if !token.account.isEmpty {
+                    // The issuer is left out when the category already says it; the account then takes the title line.
+                    let showIssuer = !token.issuer.isEmpty && token.issuer.caseInsensitiveCompare(categoryName) != .orderedSame
+                    Text(showIssuer || token.account.isEmpty ? token.issuer : token.account)
+                        .font(.callout.weight(.semibold)).lineLimit(1).truncationMode(.middle)
+                    if showIssuer, !token.account.isEmpty {
                         Text(token.account).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
                     }
                 }
