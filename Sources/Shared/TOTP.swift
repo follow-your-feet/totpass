@@ -21,6 +21,23 @@ enum TOTP {
         return out.isEmpty ? nil : out
     }
 
+    static func base32Encode(_ data: Data) -> String {
+        let alphabet = Array("ABCDEFGHIJKLMNOPQRSTUVWXYZ234567")
+        var bits = 0, value = 0
+        var out = ""
+        for byte in data {
+            value = (value << 8) | Int(byte)
+            bits += 8
+            while bits >= 5 {
+                bits -= 5
+                out.append(alphabet[(value >> bits) & 31])
+                value &= (1 << bits) - 1
+            }
+        }
+        if bits > 0 { out.append(alphabet[(value << (5 - bits)) & 31]) }
+        return out
+    }
+
     // ponytail: SHA1 / 6 digits / 30 s only — what practically every site uses.
     // Add per-token algorithm/digits/period when a site needs something else.
     static func code(secret: String, at date: Date = Date()) -> String? {

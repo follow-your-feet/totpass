@@ -1,0 +1,240 @@
+import Carbon.HIToolbox
+import ServiceManagement
+import SwiftUI
+
+/// "Allgemein" tab of the management window.
+struct GeneralTab: View {
+    @AppStorage("columns") private var columns = 3
+    @AppStorage("showKeychain") private var showKeychain = false
+    @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
+    @State private var problem: String?
+
+    var body: some View {
+        Form {
+            LabeledContent("Start:") {
+                VStack(alignment: .leading) {
+                    Toggle("TOTPass beim Anmelden starten", isOn: Binding(
+                        get: { launchAtLogin },
+                        set: { enable in
+                            do {
+                                if enable { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+                                launchAtLogin = enable
+                                problem = nil
+                            } catch {
+                                problem = error.localizedDescription
+                            }
+                        }))
+                    if let problem { Text(problem).font(.caption).foregroundStyle(.red) }
+                }
+            }
+            LabeledContent("Blase:") {
+                VStack(alignment: .leading) {
+                    HStack {
+                        Stepper("Spalten", value: $columns, in: 1...10).labelsHidden()
+                        Text("\(columns) Spalten")
+                    }
+                    Toggle("Schlüsselbund anzeigen („iCloud“ oder „Lokal“)", isOn: $showKeychain)
+                }
+            }
+            LabeledContent("Globales Kürzel:") { ShortcutRecorder() }
+            Divider().padding(.vertical, 6)
+            LabeledContent("Import / Export:") { BackupButtons() }
+        }
+        .settingsPage()
+    }
+}
+
+/// "iCloud" tab: which keychain the app works in, and moving tokens between the two.
+struct ICloudTab: View {
+    @EnvironmentObject private var store: Store
+    @State private var fromICloud = false
+    @State private var iCloudTokens: [Category] = []
+    @State private var localTokens: [Category] = []
+    @State private var selected: Set<UUID> = []
+    @State private var problem: String?
+
+    private var source: [Category] { fromICloud ? iCloudTokens : localTokens }
+
+    var body: some View {
+        Form {
+            LabeledContent("Schlüsselbund:") {
+                VStack(alignment: .leading, spacing: 6) {
+                    Picker("", selection: Binding(get: { store.iCloud }, set: { store.useICloud($0); refresh() })) {
+                        Text("iCloud").tag(true)
+                        Text("Lokal").tag(false)
+                    }
+                    .pickerStyle(.segmented).labelsHidden().fixedSize()
+                    .disabled(!Keychain.available)
+                    Text("**iCloud:** Tokens werden über den iCloud-Schlüsselbund mit deinen Geräten abgeglichen.")
+                    Text("**Lokal:** Tokens bleiben auf diesem Mac.")
+                    Text(Keychain.available
+                         ? "Umschalten verschiebt nichts: Jeder Schlüsselbund hat seine eigenen Tokens."
+                         : "Dieser Build hat keine iCloud-Berechtigung. Dafür muss die App über das Xcode-Projekt gebaut werden (siehe README).")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            if Keychain.available {
+                Divider().padding(.vertical, 6)
+                LabeledContent("Tokens verschieben:") {
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack {
+                            Text("aus")
+                            Picker("", selection: $fromICloud) {
+                                Text("iCloud (\(iCloudTokens.flatMap(\.tokens).count))").tag(true)
+                                Text("Lokal (\(localTokens.flatMap(\.tokens).count))").tag(false)
+                            }
+                            .pickerStyle(.segmented).labelsHidden().fixedSize()
+                            Spacer()
+                            Button("Keine") { selected = [] }
+                            Button("Alle") { selected = Set(source.flatMap(\.tokens).map(\.id)) }
+                        }
+                        List {
+                            ForEach(source) { category in
+                                Section(category.name) {
+                                    ForEach(category.tokens) { token in
+                                        Toggle(token.label, isOn: Binding(
+                                            get: { selected.contains(token.id) },
+                                            set: { if $0 { selected.insert(token.id) } else { selected.remove(token.id) } }))
+                                    }
+                                }
+                            }
+                        }
+                        .frame(minHeight: 160)
+                        HStack {
+                            if let problem { Text(problem).font(.caption).foregroundStyle(.red) }
+                            Spacer()
+                            Button("\(selected.count) Token\(selected.count == 1 ? "" : "s") in den \(fromICloud ? "lokalen" : "iCloud-")Schlüsselbund verschieben", action: move)
+                                .disabled(selected.isEmpty)
+                        }
+                    }
+                }
+            }
+        }
+        .settingsPage()
+        .onAppear {
+            fromICloud = store.iCloud
+            refresh()
+        }
+        .onChange(of: fromICloud) { _ in selected = [] }
+    }
+
+    private func refresh() {
+        selected = []
+        guard Keychain.available else { return }
+        do {
+            iCloudTokens = try Keychain.load(synced: true)
+            localTokens = try Keychain.load(synced: false)
+            problem = nil
+        } catch {
+            problem = error.localizedDescription
+        }
+    }
+
+    private func move() {
+        do { try store.moveTokens(selected, fromICloud: fromICloud) } catch { problem = error.localizedDescription; return }
+        refresh()
+    }
+}
+
+/// "Sicherheit" tab.
+struct SecurityTab: View {
+    var body: some View {
+        Form {
+            LabeledContent("Sperre:") {
+                VStack(alignment: .leading, spacing: 4) {
+                    LockToggle("TOTPass sperren", key: "lockApp")
+                    Text("Blase und dieses Fenster öffnen sich erst nach Touch ID oder Passwort.")
+                        .font(.caption).foregroundStyle(.secondary)
+                    LockToggle("Export sperren", key: "lockExport").padding(.top, 8)
+                    Text("Exportieren verlangt Touch ID oder Passwort.")
+                        .font(.caption).foregroundStyle(.secondary)
+                    Text("Die Sperre schützt die Anzeige in der App. Die Browser-Erweiterung bekommt Codes für passende Seiten weiterhin ohne Abfrage.")
+                        .font(.caption).foregroundStyle(.secondary).padding(.top, 8)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .settingsPage()
+    }
+}
+
+private extension View {
+    func settingsPage() -> some View {
+        padding(24).frame(maxWidth: 640, maxHeight: .infinity, alignment: .top).frame(maxWidth: .infinity)
+    }
+}
+
+/// System-wide shortcut that opens the bubble. Carbon hot keys need no accessibility permission.
+enum HotKey {
+    static var action: () -> Void = {}
+    private static var ref: EventHotKeyRef?
+    private static var installed = false
+
+    /// Registers the shortcut stored in the settings; false if the system refuses it (already taken).
+    @discardableResult static func apply() -> Bool {
+        if let ref { UnregisterEventHotKey(ref) }
+        ref = nil
+        let defaults = UserDefaults.standard
+        guard defaults.string(forKey: "hotKeyLabel")?.isEmpty == false else { return true }
+        if !installed {
+            installed = true
+            var spec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
+            InstallEventHandler(GetApplicationEventTarget(), { _, _, _ in HotKey.action(); return noErr }, 1, &spec, nil, nil)
+        }
+        let id = EventHotKeyID(signature: 0x544F_5450 /* "TOTP" */, id: 1)
+        return RegisterEventHotKey(UInt32(defaults.integer(forKey: "hotKeyCode")), UInt32(defaults.integer(forKey: "hotKeyMods")),
+                                   id, GetApplicationEventTarget(), 0, &ref) == noErr
+    }
+}
+
+/// Click, then press the key combination. Esc cancels, the x removes the shortcut.
+struct ShortcutRecorder: View {
+    @AppStorage("hotKeyLabel") private var label = ""
+    @State private var monitor: Any?
+    @State private var problem: String?
+
+    var body: some View {
+        HStack {
+            Button(monitor != nil ? "Kürzel drücken …" : label.isEmpty ? "Kürzel aufnehmen" : label) {
+                if monitor == nil { start() } else { stop() }
+            }
+            if !label.isEmpty {
+                Button {
+                    label = ""
+                    HotKey.apply()
+                } label: { Image(systemName: "xmark.circle.fill") }
+                    .buttonStyle(.borderless)
+                    .help("Kürzel entfernen")
+            }
+            if let problem { Text(problem).font(.caption).foregroundStyle(.red) }
+        }
+        .onDisappear(perform: stop)
+    }
+
+    private func start() {
+        problem = nil
+        monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            if event.keyCode == UInt16(kVK_Escape) { stop(); return nil }
+            let flags = event.modifierFlags
+            guard !flags.intersection([.command, .option, .control]).isEmpty else {
+                problem = "Mit ⌘, ⌥ oder ⌃ kombinieren."
+                return nil
+            }
+            let parts: [(NSEvent.ModifierFlags, Int, String)] = [(.control, controlKey, "⌃"), (.option, optionKey, "⌥"),
+                                                                 (.shift, shiftKey, "⇧"), (.command, cmdKey, "⌘")]
+            let held = parts.filter { flags.contains($0.0) }
+            let key = event.keyCode == UInt16(kVK_Space) ? "Leertaste" : (event.charactersIgnoringModifiers ?? "").uppercased()
+            UserDefaults.standard.set(Int(event.keyCode), forKey: "hotKeyCode")
+            UserDefaults.standard.set(held.reduce(0) { $0 | $1.1 }, forKey: "hotKeyMods")
+            label = held.map(\.2).joined() + (key.isEmpty ? "Taste \(event.keyCode)" : key)
+            problem = HotKey.apply() ? nil : "Dieses Kürzel ist schon vergeben."
+            stop()
+            return nil
+        }
+    }
+
+    private func stop() {
+        if let monitor { NSEvent.removeMonitor(monitor) }
+        monitor = nil
+    }
+}

@@ -10,6 +10,9 @@ struct Token: Codable, Identifiable, Equatable {
     /// Optional so that tokens saved before this field existed still decode.
     var notes: String?
 
+    /// "Issuer / account" for messages and file names.
+    var label: String { [issuer, account].filter { !$0.isEmpty }.joined(separator: " / ") }
+
     /// True if `pageURL` is on the token's host or a subdomain of it.
     func matches(pageURL: String) -> Bool {
         func host(_ s: String) -> String? {
@@ -28,11 +31,12 @@ struct Category: Codable, Identifiable, Equatable {
     var tokens: [Token] = []
 }
 
-/// All tokens live as one JSON blob in a single keychain item.
-/// Synced builds (macOS via Xcode, iOS) keep it in the iCloud-synced data protection keychain. No access
-/// group is named in the queries, so the item lands in the first group of `keychain-access-groups`;
-/// both targets sign with the same `TOTPass.entitlements`, which lists exactly one group.
+/// All tokens live as one JSON blob in a single keychain item, either in the local keychain or in the
+/// iCloud-synced data protection keychain. No access group is named in the queries, so the synced item
+/// lands in the first group of `keychain-access-groups`; both targets sign with the same
+/// `TOTPass.entitlements`, which lists exactly one group.
 enum Keychain {
+    /// The bundle id used to be com.totpass.app. The service name stays, so existing items remain readable.
     static let defaultService = "com.totpass.app"
 
     struct Failure: LocalizedError {
@@ -42,15 +46,22 @@ enum Keychain {
         }
     }
 
-    /// True when the build carries the keychain entitlement (Xcode build with provisioning profile).
-    /// Then tokens go to the iCloud-synced keychain; otherwise to the local login keychain.
-    /// iOS has no login keychain and every app has an access group, so it always syncs.
     #if os(macOS)
-    static let synced: Bool = {
+    /// True when the build carries the keychain entitlement (Xcode build with provisioning profile).
+    /// Without it only the local login keychain can be used.
+    static let available: Bool = {
         guard let task = SecTaskCreateFromSelf(nil) else { return false }
         return SecTaskCopyValueForEntitlement(task, "keychain-access-groups" as CFString, nil) != nil
     }()
+
+    /// Which keychain the app works in: the user's choice (Settings → iCloud), local unless chosen otherwise.
+    static var synced: Bool {
+        get { available && UserDefaults.standard.bool(forKey: "iCloud") }
+        set { UserDefaults.standard.set(newValue, forKey: "iCloud") }
+    }
     #else
+    static let available = true
+    // ponytail: the iPhone always syncs; add the switch when someone wants local-only tokens there.
     static let synced = true
     #endif
 
@@ -91,25 +102,6 @@ enum Keychain {
     static func delete(service: String = defaultService, synced: Bool = synced) {
         SecItemDelete(query(service, synced) as CFDictionary)
     }
-
-    #if os(macOS)
-    struct LocalNotEmpty: LocalizedError {
-        var errorDescription: String? { "The local keychain already holds different tokens; nothing was changed." }
-    }
-
-    /// Moves the tokens from the synced keychain back to the local login keychain and returns how many.
-    /// The synced copy is deleted only after the local one is proven readable.
-    static func moveSyncedToLocal(service: String = defaultService) throws -> Int {
-        let tokens = try load(service: service, synced: true)
-        guard !tokens.isEmpty else { return 0 }
-        let local = try load(service: service, synced: false)
-        guard local.isEmpty || local == tokens else { throw LocalNotEmpty() }
-        try save(tokens, service: service, synced: false)
-        guard try load(service: service, synced: false) == tokens else { throw LocalNotEmpty() }
-        delete(service: service, synced: true)
-        return tokens.flatMap(\.tokens).count
-    }
-    #endif
 }
 
 final class Store: ObservableObject {
@@ -117,40 +109,71 @@ final class Store: ObservableObject {
 
     @Published var categories: [Category] = [] { didSet { save() } }
     @Published var error: String?
+    /// The keychain `categories` came from and is saved to.
+    @Published private(set) var iCloud = Keychain.synced
     /// If loading failed we must never write, or we would overwrite the real tokens with nothing.
-    private var canSave = true
+    private var canSave = false
 
-    init() {
+    init() { load() }
+
+    private func load() {
+        canSave = false
         do {
-            categories = try Keychain.load()
-            // First run of a synced build: move tokens over from the local keychain.
-            if Keychain.synced, categories.isEmpty, let local = try? Keychain.load(synced: false), !local.isEmpty {
-                try Keychain.save(local)
-                categories = local
-                Keychain.delete(synced: false)
-            }
+            let stored = try Keychain.load()
+            var cats = stored
             // The default category used to be called "Unsortiert".
-            if let i = categories.firstIndex(where: { $0.name == "Unsortiert" }),
-               !categories.contains(where: { $0.name == Store.unsorted }) {
-                var renamed = categories
-                renamed[i].name = Store.unsorted
-                try Keychain.save(renamed)
-                categories = renamed
+            if let i = cats.firstIndex(where: { $0.name == "Unsortiert" }), !cats.contains(where: { $0.name == Store.unsorted }) {
+                cats[i].name = Store.unsorted
             }
             // One-time: data from the "one group per issuer" version -> single-token groups collapse into "Sonstiges".
             // macOS only: that version never existed on iOS, and a fresh iPhone must not regroup synced tokens.
             #if os(macOS)
             if !UserDefaults.standard.bool(forKey: "singlesMerged") {
                 UserDefaults.standard.set(true, forKey: "singlesMerged")
-                let merged = Store.mergingSingles(categories)
-                if merged != categories { try Keychain.save(merged); categories = merged }
+                cats = Store.mergingSingles(cats)
             }
             #endif
+            if cats != stored { try Keychain.save(cats) }
+            categories = cats
+            canSave = true
+            error = nil
         } catch {
-            canSave = false
             self.error = error.localizedDescription + " — Tokens nicht geladen, Speichern gesperrt."
         }
     }
+
+    #if os(macOS)
+    /// Switches the keychain the app works in. Tokens stay where they are; `moveTokens` moves them.
+    func useICloud(_ on: Bool) {
+        Keychain.synced = on
+        iCloud = Keychain.synced
+        load()
+    }
+
+    struct MoveFailure: LocalizedError {
+        var errorDescription: String? { "Die verschobenen Tokens ließen sich nicht zurücklesen; im Quell-Schlüsselbund wurde nichts gelöscht." }
+    }
+
+    /// Moves tokens from one keychain to the other, keeping their category names.
+    func moveTokens(_ ids: Set<UUID>, fromICloud: Bool) throws {
+        let (rest, grown) = Store.moving(ids, from: try Keychain.load(synced: fromICloud), into: try Keychain.load(synced: !fromICloud))
+        // Target first and verified: a failure in between leaves a token in both keychains, never in none.
+        try Keychain.save(grown, synced: !fromICloud)
+        guard try Keychain.load(synced: !fromICloud) == grown else { throw MoveFailure() }
+        try Keychain.save(rest, synced: fromICloud)
+        load()
+    }
+
+    static func moving(_ ids: Set<UUID>, from: [Category], into: [Category]) -> (from: [Category], into: [Category]) {
+        var from = from, into = into
+        for category in from {
+            for token in category.tokens where ids.contains(token.id) { into = inserting(token, category: category.name, into: into) }
+        }
+        for i in from.indices { from[i].tokens.removeAll { ids.contains($0.id) } }
+        from.removeAll { $0.tokens.isEmpty }
+        return (from, into)
+    }
+    #endif
 
     /// In-memory store for the self-test; never touches the keychain.
     static func forTesting(_ categories: [Category]) -> Store {
@@ -159,7 +182,6 @@ final class Store: ObservableObject {
     }
 
     private init(_ categories: [Category]) {
-        canSave = false
         self.categories = categories
     }
 
@@ -243,41 +265,35 @@ final class Store: ObservableObject {
         return cats
     }
 
-    /// Imports an "OTP Manager" JSON export. Issuers with several accounts become a category,
-    /// the rest goes to "Sonstiges". Returns a summary for the user.
-    func importOTPManager(_ data: Data) -> String {
-        struct Entry: Decodable {
-            var Issuer: String?, Username: String?, Secret: String?, Algorithm: String?
-            var Period: Int?, Digits: Int?
-        }
-        guard let entries = try? JSONDecoder().decode([Entry].self, from: data) else {
-            return "Datei ist kein OTP-Manager-Export (JSON-Liste erwartet)."
-        }
-        var valid: [Token] = [], unsupported: [String] = []
-        for e in entries {
-            let token = Token(issuer: (e.Issuer ?? "").trimmingCharacters(in: .whitespaces),
-                              account: (e.Username ?? "").trimmingCharacters(in: .whitespaces),
-                              secret: (e.Secret ?? "").filter { !$0.isWhitespace }.uppercased())
-            // Only what TOTP.code implements; anything else would show wrong codes.
-            if TOTP.code(secret: token.secret) != nil, (e.Period ?? 30) == 30, (e.Digits ?? 6) == 6,
-               ["HMAC-SHA1", "SHA1"].contains((e.Algorithm ?? "SHA1").uppercased()) {
-                valid.append(token)
-            } else {
-                unsupported.append([token.issuer, token.account].filter { !$0.isEmpty }.joined(separator: " / "))
-            }
-        }
-        let perIssuer = Dictionary(grouping: valid, by: { $0.issuer.lowercased() }).mapValues(\.count)
-        var cats = categories
-        var added = 0, duplicates = 0
-        for token in valid {
-            if cats.flatMap(\.tokens).contains(where: { $0.secret == token.secret && $0.account == token.account }) {
-                duplicates += 1
-                continue
-            }
-            let hasCategory = cats.contains { $0.name.caseInsensitiveCompare(token.issuer) == .orderedSame }
+    /// Sorts tokens from a format without categories: an issuer with several accounts, or one that already
+    /// has a category, becomes a category; the rest goes to "Sonstiges".
+    func categorized(_ tokens: [Token]) -> [Category] {
+        let perIssuer = Dictionary(grouping: tokens, by: { $0.issuer.lowercased() }).mapValues(\.count)
+        var cats: [Category] = []
+        for token in tokens {
+            let hasCategory = categories.contains { $0.name.caseInsensitiveCompare(token.issuer) == .orderedSame }
             let grouped = !token.issuer.isEmpty && (hasCategory || perIssuer[token.issuer.lowercased()]! > 1)
             cats = Store.inserting(token, category: grouped ? token.issuer : "", into: cats)
-            added += 1
+        }
+        return cats
+    }
+
+    /// Adds imported tokens to the list. Tokens that are already there are skipped.
+    /// `unsupported` names what the file reader had to leave out. Returns a summary for the user.
+    func importTokens(_ imported: [Category], unsupported: [String] = []) -> String {
+        var cats = categories
+        var unsupported = unsupported
+        var added = 0, duplicates = 0
+        for category in imported {
+            for var token in category.tokens {
+                let all = cats.flatMap(\.tokens)
+                // Only what TOTP.code implements; anything else would show wrong codes.
+                if TOTP.code(secret: token.secret) == nil { unsupported.append(token.label); continue }
+                if all.contains(where: { $0.secret == token.secret && $0.account == token.account }) { duplicates += 1; continue }
+                if all.contains(where: { $0.id == token.id }) { token.id = UUID() } // same id, other secret: keep both
+                cats = Store.inserting(token, category: category.name, into: cats)
+                added += 1
+            }
         }
         if added > 0 { categories = cats }
         if let error { return "Import nicht gespeichert: " + error }

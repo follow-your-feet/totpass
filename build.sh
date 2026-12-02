@@ -13,7 +13,7 @@ cat > "$APP/Contents/Info.plist" <<'EOF'
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <key>CFBundleIdentifier</key><string>com.totpass.app</string>
+    <key>CFBundleIdentifier</key><string>com.follow-your-feet.totpass</string>
     <key>CFBundleName</key><string>TOTPass</string>
     <key>CFBundleExecutable</key><string>TOTPass</string>
     <key>CFBundlePackageType</key><string>APPL</string>
@@ -27,7 +27,7 @@ EOF
 
 # A stable signing identity keeps keychain access across rebuilds (ad-hoc "-" re-prompts every build).
 IDENTITY="${IDENTITY:-$(security find-identity -v -p codesigning | awk '/Apple Development|Developer ID Application/ {print $2; exit}')}"
-codesign --force --sign "${IDENTITY:--}" --identifier com.totpass.app "$APP"
+codesign --force --sign "${IDENTITY:--}" --identifier com.follow-your-feet.totpass "$APP"
 "$APP/Contents/MacOS/TOTPass" --selftest
 
 if [ "${1:-}" = "install" ]; then

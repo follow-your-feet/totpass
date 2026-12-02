@@ -1,14 +1,17 @@
-import ServiceManagement
 import SwiftUI
 import UniformTypeIdentifiers
 
 @main
 enum Main {
     static func main() {
+        // The bundle id used to be com.totpass.app: take the settings along once.
+        let defaults = UserDefaults.standard
+        if !defaults.bool(forKey: "settingsMoved") {
+            defaults.set(true, forKey: "settingsMoved")
+            for (key, value) in defaults.persistentDomain(forName: "com.totpass.app") ?? [:] { defaults.set(value, forKey: key) }
+        }
         if CommandLine.arguments.contains("--selftest") {
             selfTest()
-        } else if CommandLine.arguments.contains("--move-to-local") {
-            moveToLocal()
         } else if NativeHost.isInvokedByBrowser {
             NativeHost.run()
         } else {
@@ -17,21 +20,6 @@ enum Main {
             NSApplication.shared.delegate = delegate
             NSApp.setActivationPolicy(.accessory)
             NSApp.run()
-        }
-    }
-
-    /// `TOTPass --move-to-local`: moves the tokens from the iCloud-synced keychain back to the local login
-    /// keychain. Needed once before the signing team changes, because the synced item belongs to the
-    /// team's access group and a build signed by another team cannot see it (see README).
-    static func moveToLocal() {
-        do {
-            guard Keychain.synced else { return print("This build already uses the local keychain; nothing to move.") }
-            let count = try Keychain.moveSyncedToLocal()
-            print(count == 0 ? "No tokens in the synced keychain; nothing to move."
-                             : "Moved \(count) tokens to the local keychain and removed them from iCloud Keychain.")
-        } catch {
-            print(error.localizedDescription)
-            exit(1)
         }
     }
 
@@ -91,11 +79,12 @@ enum Main {
          {"Issuer":"Steam","Username":"s","Secret":"\(secret)","Period":30,"Digits":8,"Algorithm":"HMAC-SHA1"},
          {"Issuer":"Bad","Username":"b","Secret":"!!!","Period":30,"Digits":6,"Algorithm":"HMAC-SHA256"}]
         """
-        let summary = store.importOTPManager(Data(export.utf8))
+        let foreign = Formats.otpManager(Data(export.utf8))!
+        let summary = store.importTokens(store.categorized(foreign.tokens), unsupported: foreign.unsupported)
         precondition(summary == "4 importiert, 1 schon vorhanden, 2 nicht unterstützt: Steam / s, Bad / b.", summary)
         precondition(store.categories.map(\.name) == ["PayPal", Store.unsorted, "GitLab"])
         precondition(store.categories.map(\.tokens.count) == [3, 1, 2])
-        precondition(store.importOTPManager(Data("{}".utf8)).hasPrefix("Datei ist kein"))
+        precondition(Formats.otpManager(Data("{}".utf8)) == nil)
 
         let merged = Store.mergingSingles([Category(name: "A", tokens: [token]), Category(name: "B", tokens: [token, second]),
                                            Category(name: "C", tokens: [second])])
@@ -105,19 +94,49 @@ enum Main {
         precondition(old[0].tokens[0].notes == nil && old[0].tokens[0].issuer == "I")
         let noted = [Category(name: "N", tokens: [Token(issuer: "I", secret: secret, notes: "Backup-Codes im Tresor")])]
         precondition(try! JSONDecoder().decode([Category].self, from: JSONEncoder().encode(noted)) == noted)
-        if Keychain.synced { // needs the entitlement, so only the Xcode build can check the move
+        // Backup: plain and encrypted round trip, wrong password, foreign JSON.
+        precondition(try! Backup.read(Backup.export(noted, password: "")) == noted)
+        let sealed = try! Backup.export(noted, password: "geheim")
+        precondition(Backup.isEncrypted(sealed) && !String(decoding: sealed, as: UTF8.self).contains(secret))
+        precondition(try! Backup.read(sealed, password: "geheim") == noted)
+        precondition((try? Backup.read(sealed, password: "falsch")) == nil && (try? Backup.read(sealed)) == nil)
+        precondition((try? Backup.read(Data(export.utf8))) == nil)
+        let restored = Store.forTesting(noted)
+        precondition(restored.importTokens(noted + cats) == "1 importiert, 1 schon vorhanden.")
+        precondition(restored.categories.map(\.name) == ["N", "PayPal"])
+
+        // Other apps' formats: otpauth URI, Google Authenticator transfer, OTP Manager JSON, QR images.
+        precondition(TOTP.base32Encode(TOTP.base32Decode(secret)!) == secret)
+        precondition(TOTP.base32Encode(Data("fooba".utf8)) == "MZXW6YTB" && TOTP.base32Encode(Data("f".utf8)) == "MY")
+        let plain = Token(issuer: "Über Cloud", account: "a+b@c.de", secret: secret)
+        func same(_ a: [Token], _ b: [Token]) -> Bool { a.map { [$0.issuer, $0.account, $0.secret] } == b.map { [$0.issuer, $0.account, $0.secret] } }
+        precondition(same(Formats.otpauth(Formats.otpauth(for: plain))!.tokens, [plain]))
+        precondition(same(Formats.otpauth("otpauth://totp/ACME:me@x.y?secret=\(secret.lowercased())&digits=6")!.tokens, [Token(issuer: "ACME", account: "me@x.y", secret: secret)]))
+        precondition(Formats.otpauth("otpauth://totp/Steam:s?secret=\(secret)&digits=8")!.unsupported == ["Steam / s"])
+        precondition(Formats.otpauth("otpauth://hotp/H:h?secret=\(secret)&counter=1")!.tokens.isEmpty)
+        precondition(Formats.otpauth("https://example.com") == nil)
+        let many = (0..<12).map { Token(issuer: $0 % 2 == 0 ? "Google" : "", account: "user\($0)", secret: secret) }
+        let transfers = Formats.migration(for: many)
+        precondition(transfers.count == 2 && same(transfers.compactMap(Formats.migration).flatMap(\.tokens), many))
+        precondition(Formats.migration("otpauth-migration://offline?data=AAAA") == nil)
+        precondition(same(Formats.otpManager(try! Formats.otpManager(for: many))!.tokens, many))
+        precondition(Formats.qrStrings(inImage: Formats.qrPNG(transfers[0])!) == [transfers[0]])
+        precondition(same(try! Formats.read(Formats.qrPNG(Formats.otpauth(for: plain))!).tokens, [plain]))
+        precondition((try? Formats.read(Data("kein Bild".utf8))) == nil)
+        for format in ExportFormat.allCases { precondition(try! format.wrapper(cats, password: "x").isDirectory == (format.contentType == .folder)) }
+
+        // Moving between keychains: selected tokens change sides and keep their category.
+        let moved = Store.moving([second.id], from: [Category(name: "A", tokens: [token]), Category(name: "B", tokens: [second])],
+                                 into: [Category(name: "b", tokens: [token])])
+        precondition(moved.from.map(\.name) == ["A"] && moved.into.map(\.tokens.count) == [2])
+        if Keychain.available { // needs the entitlement, so only the Xcode build can check the synced keychain
             try! Keychain.save(cats, service: service, synced: true)
-            try! Keychain.save(noted, service: service, synced: false)
-            precondition((try? Keychain.moveSyncedToLocal(service: service)) == nil) // different local tokens: refused
-            precondition(try! Keychain.load(service: service, synced: true) == cats) // ... and nothing deleted
-            Keychain.delete(service: service, synced: false)
-            precondition(try! Keychain.moveSyncedToLocal(service: service) == 1)
-            precondition(try! Keychain.load(service: service, synced: false) == cats)
+            precondition(try! Keychain.load(service: service, synced: true) == cats)
+            precondition(try! Keychain.load(service: service, synced: false).isEmpty) // the two keychains are separate
+            Keychain.delete(service: service, synced: true)
             precondition(try! Keychain.load(service: service, synced: true).isEmpty)
-            precondition(try! Keychain.moveSyncedToLocal(service: service) == 0)
-            Keychain.delete(service: service, synced: false)
         }
-        print("selftest ok, keychain: \(Keychain.synced ? "iCloud-synced" : "local")")
+        print("selftest ok, iCloud keychain: \(Keychain.available ? "available" : "not available in this build")")
     }
 }
 
@@ -161,6 +180,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         host.sizingOptions = .preferredContentSize // popover follows the SwiftUI content size
         popover.contentViewController = host
         popover.behavior = .transient
+        HotKey.action = { [weak self] in self?.togglePopover() }
+        HotKey.apply()
         if CommandLine.arguments.contains("--tabtest") { runTabTest() }
         if CommandLine.arguments.contains("--show") { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.togglePopover() } }
     }
@@ -173,10 +194,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private func togglePopover() {
         guard let button = statusItem.button else { return }
         if popover.isShown { return popover.performClose(nil) }
-        NSApp.activate(ignoringOtherApps: true)
-        store.reload() // another device may have changed the synced tokens
-        popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
-        popover.contentViewController?.view.window?.makeKey()
+        Auth.gate("lockApp", "Codes anzeigen") { [self] in
+            NSApp.activate(ignoringOtherApps: true)
+            store.reload() // another device may have changed the synced tokens
+            popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+            popover.contentViewController?.view.window?.makeKey()
+        }
     }
 
     private func showMenu() {
@@ -234,20 +257,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     @objc private func showTokens() {
         manager.form = nil
-        showWindow(tab: 1)
+        showWindow(tab: 3)
     }
 
     @objc private func newToken() {
         manager.form = FormState(token: Token(), category: "", isNew: true)
-        showWindow(tab: 1)
+        showWindow(tab: 3)
     }
 
     private func showWindow(tab: Int) {
+        // The window shows secrets and the lock settings themselves, so the lock covers all of it.
+        Auth.gate("lockApp", "Tokens und Einstellungen anzeigen") { [self] in openWindow(tab: tab) }
+    }
+
+    private func openWindow(tab: Int) {
         store.reload()
         if window == nil {
             tabs.tabStyle = .toolbar // icon tabs in the title bar, like a classic preferences window
             let pages: [(String, String, AnyView)] = [
-                ("Einstellungen", "gearshape", AnyView(SettingsTab().environmentObject(store))),
+                ("Allgemein", "gearshape", AnyView(GeneralTab().environmentObject(store))),
+                ("iCloud", "icloud", AnyView(ICloudTab().environmentObject(store))),
+                ("Sicherheit", "lock", AnyView(SecurityTab())),
                 ("Tokens", "key", AnyView(TokensTab().environmentObject(store).environmentObject(manager))),
             ]
             for (title, symbol, view) in pages {
@@ -291,6 +321,7 @@ struct BubbleView: View {
     @EnvironmentObject private var store: Store
     @AppStorage("columns") private var storedColumns = 3
     @AppStorage("width") private var storedWidth = 0.0 // 0 = derive from column count
+    @AppStorage("showKeychain") private var showKeychain = false
     @State private var gridHeight: CGFloat = 20
     @State private var resizeStart: (mouseX: CGFloat, width: CGFloat)?
 
@@ -302,6 +333,10 @@ struct BubbleView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             ProgressBar()
+            if showKeychain {
+                Label(store.iCloud ? "iCloud-Schlüsselbund" : "Lokaler Schlüsselbund", systemImage: store.iCloud ? "icloud" : "internaldrive")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
             if let error = store.error {
                 Text(error).font(.caption).foregroundStyle(.red)
             }
@@ -813,46 +848,5 @@ struct TokenForm: View {
         problem = nil
         store.upsert(token, category: state.category)
         onSaved(token)
-    }
-}
-
-/// "Einstellungen" tab of the management window.
-struct SettingsTab: View {
-    @EnvironmentObject private var store: Store
-    @AppStorage("columns") private var columns = 3
-    @State private var importResult: String?
-    @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
-    @State private var problem: String?
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Stepper("Spalten: \(columns)", value: $columns, in: 1...10).fixedSize()
-            Toggle("Beim Anmelden automatisch starten", isOn: Binding(
-                get: { launchAtLogin },
-                set: { enable in
-                    do {
-                        if enable { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
-                        launchAtLogin = enable
-                        problem = nil
-                    } catch {
-                        problem = error.localizedDescription
-                    }
-                }))
-            if let problem { Text(problem).font(.caption).foregroundStyle(.red) }
-            Divider()
-            Text("Import").font(.subheadline.bold())
-            Button("OTP-Manager-Export (JSON) wählen …") {
-                let panel = NSOpenPanel()
-                panel.allowedContentTypes = [.json]
-                guard panel.runModal() == .OK, let url = panel.url else { return }
-                do { importResult = store.importOTPManager(try Data(contentsOf: url)) }
-                catch { importResult = error.localizedDescription }
-            }
-            if let importResult {
-                Text(importResult).font(.caption).fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .padding(20)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }

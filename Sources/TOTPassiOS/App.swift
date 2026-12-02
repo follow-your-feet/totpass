@@ -5,13 +5,58 @@ import UniformTypeIdentifiers
 struct TOTPassApp: App {
     @StateObject private var store = Store()
     @Environment(\.scenePhase) private var scenePhase
+    @AppStorage("lockApp") private var lockApp = false
+    @State private var unlocked = false
 
     var body: some Scene {
         WindowGroup {
             TokenList().environmentObject(store)
+                .overlay {
+                    if lockApp && !unlocked {
+                        // Opaque, so the app switcher shows no codes either.
+                        ZStack {
+                            Color(.systemBackground).ignoresSafeArea()
+                            Button("Entsperren", systemImage: "lock", action: unlock).buttonStyle(.borderedProminent)
+                        }
+                    }
+                }
         }
-        // Coming to the front: pick up what the Mac synced in the meantime.
-        .onChange(of: scenePhase) { _, phase in if phase == .active { store.reload() } }
+        .onChange(of: scenePhase, initial: true) { _, phase in
+            switch phase {
+            case .active:
+                store.reload() // pick up what the Mac synced in the meantime
+                if lockApp && !unlocked { unlock() }
+            case .background: unlocked = false
+            default: break
+            }
+        }
+    }
+
+    private func unlock() {
+        Auth.require("Codes anzeigen") { if $0 { unlocked = true } }
+    }
+}
+
+/// Sheet behind the gear: lock and backup.
+struct SettingsSheet: View {
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    LockToggle("TOTPass sperren", key: "lockApp")
+                    LockToggle("Export sperren", key: "lockExport")
+                } header: { Text("Sicherheit") } footer: {
+                    Text("Verlangt Face ID, Touch ID oder den Gerätecode: beim Öffnen der App und vor dem Exportieren.")
+                }
+                Section("Import / Export") { BackupButtons() }
+            }
+            .buttonStyle(.borderless) // two buttons in one row: each takes only its own taps
+            .navigationTitle("Einstellungen")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Fertig") { dismiss() } } }
+        }
     }
 }
 
@@ -27,6 +72,7 @@ struct TokenList: View {
     @EnvironmentObject private var store: Store
     @State private var form: FormState?
     @State private var deleting: Token?
+    @State private var showSettings = false
 
     var body: some View {
         NavigationStack {
@@ -61,15 +107,21 @@ struct TokenList: View {
             .navigationTitle("TOTPass")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                Button { form = FormState(token: Token(), category: "", isNew: true) } label: {
-                    Label("Neues Token", systemImage: "plus")
+                ToolbarItem(placement: .topBarLeading) {
+                    Button { showSettings = true } label: { Label("Einstellungen", systemImage: "gearshape") }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { form = FormState(token: Token(), category: "", isNew: true) } label: {
+                        Label("Neues Token", systemImage: "plus")
+                    }
                 }
             }
             .sheet(item: $form) { TokenForm(original: $0) }
+            .sheet(isPresented: $showSettings) { SettingsSheet().environmentObject(store) }
             // A lost secret cannot be recovered, so deleting asks first.
             .confirmationDialog("Token löschen?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
                                 titleVisibility: .visible, presenting: deleting) { token in
-                Button("\([token.issuer, token.account].filter { !$0.isEmpty }.joined(separator: " / ")) löschen", role: .destructive) {
+                Button("\(token.label) löschen", role: .destructive) {
                     store.delete(token.id)
                     store.pruneEmptyCategories()
                 }
