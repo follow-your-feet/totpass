@@ -6,7 +6,8 @@ cd "$(dirname "$0")"
 swift build -c release
 APP=build/TOTPass.app
 rm -rf "$APP"
-mkdir -p "$APP/Contents/MacOS"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+cp Resources/mac/AppIcon.icns "$APP/Contents/Resources/"
 cp .build/release/TOTPass "$APP/Contents/MacOS/TOTPass"
 cat > "$APP/Contents/Info.plist" <<'EOF'
 <?xml version="1.0" encoding="UTF-8"?>
@@ -16,6 +17,7 @@ cat > "$APP/Contents/Info.plist" <<'EOF'
     <key>CFBundleIdentifier</key><string>com.follow-your-feet.totpass</string>
     <key>CFBundleName</key><string>TOTPass</string>
     <key>CFBundleExecutable</key><string>TOTPass</string>
+    <key>CFBundleIconFile</key><string>AppIcon</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>1.0</string>
     <key>CFBundleVersion</key><string>1</string>
