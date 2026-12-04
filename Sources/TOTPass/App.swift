@@ -565,7 +565,8 @@ struct SidebarOutline: NSViewRepresentable {
         outline.addTableColumn(column)
         outline.outlineTableColumn = column
         outline.headerView = nil
-        outline.style = .sourceList
+        outline.style = .inset // not .sourceList: its translucent backdrop differs from the rest of the window
+        outline.backgroundColor = .clear
         outline.indentationPerLevel = 8
         outline.dataSource = context.coordinator
         outline.delegate = context.coordinator
