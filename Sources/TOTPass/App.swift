@@ -973,6 +973,7 @@ struct TokenForm: View {
             // Live preview as soon as the secret is valid; a click copies the code, saved or not.
             if TOTP.code(secret: cleanSecret) != nil {
                 TokenTile(token: Token(secret: cleanSecret), categoryName: "", issuerLine: false, codeOnly: true)
+                ProgressBar() // how long this code is still valid, as in the bubble
             }
         }
         .textFieldStyle(.roundedBorder)
