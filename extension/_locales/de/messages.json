@@ -1,24 +1,24 @@
 {
   "description": {
-    "message": "Füllt Einmalcodes aus der macOS-Menüleisten-App TOTPass mit einem Klick in Anmeldeformulare."
+    "message": "Trägt deine Einmalcodes aus der TOTPass-App für macOS mit einem Klick ins Anmeldeformular ein."
   },
   "fill": {
-    "message": "OTP ausfüllen (TOTPass)"
+    "message": "Code eintragen (TOTPass)"
   },
   "command": {
-    "message": "OTP ins fokussierte Feld ausfüllen"
+    "message": "Code ins aktive Feld eintragen"
   },
   "appUnreachable": {
-    "message": "App nicht erreichbar – TOTPass einmal starten."
+    "message": "TOTPass antwortet nicht. Läuft die App? Starte sie einmal."
   },
   "extensionUnreachable": {
-    "message": "Erweiterung nicht erreichbar – Seite neu laden."
+    "message": "Die Erweiterung antwortet nicht. Lade die Seite einmal neu."
   },
   "noToken": {
-    "message": "Kein Token für diese Seite. In der App beim Token die URL eintragen."
+    "message": "Für diese Seite gibt es noch kein Token. Trag in TOTPass beim passenden Token die Adresse der Seite ein."
   },
   "clickField": {
-    "message": "Erst ins OTP-Feld klicken."
+    "message": "Klick zuerst ins Code-Feld."
   },
   "whichAccount": {
     "message": "TOTPass – welcher Account?"

@@ -1,2 +1,41 @@
-/* The source texts are German already; this file only tells the system that German exists. */
-"Sonstiges" = "Sonstiges";
+/* The texts in the source are German and serve as keys. Where the wording shown to people differs
+   from the key, it stands here. Texts missing here show as written in the source. */
+"Import: TOTPass-Backup, OTP-Manager-JSON, Bilder mit QR-Code (otpauth oder Google Authenticator)." = "Importieren kannst du TOTPass-Backups, den JSON-Export von OTP Manager und Bilder mit QR-Code (auch aus Google Authenticator).";
+"Passwort für die Exportdatei" = "Passwort für das Backup";
+"Unverschlüsselt exportieren?" = "Ohne Verschlüsselung exportieren?";
+"Ohne Passwort enthält die Datei alle Secrets im Klartext. Ein vergessenes Passwort lässt sich nicht zurücksetzen." = "Lässt du das Passwort leer, stehen alle Secrets lesbar in der Datei. Und merk es dir gut: Ein vergessenes Passwort kann niemand zurücksetzen.";
+"Dieses Format kennt keine Verschlüsselung: Wer die Dateien bekommt, kann alle Codes erzeugen. Kategorien und Notizen gehen nicht mit." = "Dieses Format lässt sich nicht verschlüsseln. Wer die Dateien in die Finger bekommt, kann damit alle deine Codes erzeugen. Kategorien und Notizen werden nicht mit exportiert.";
+"Die Passwörter stimmen nicht überein; nichts exportiert." = "Die beiden Passwörter sind nicht gleich. Es wurde nichts exportiert.";
+"Datei ist kein TOTPass-Export." = "Das ist keine TOTPass-Exportdatei.";
+"Die Datei ist verschlüsselt; Passwort nötig." = "Die Datei ist verschlüsselt. Bitte gib ihr Passwort ein.";
+"Falsches Passwort oder beschädigte Datei." = "Das Passwort stimmt nicht – oder die Datei ist beschädigt.";
+"Keine Tokens gefunden (erwartet: JSON-Export oder Bild mit QR-Code)." = "Darin waren keine Tokens zu finden. Es klappt mit einem JSON-Export oder einem Bild mit QR-Code.";
+" — Tokens nicht geladen, Speichern gesperrt." = " – Deine Tokens konnten nicht geladen werden. Damit nichts überschrieben wird, speichert TOTPass im Moment nichts.";
+"Die verschobenen Tokens ließen sich nicht zurücklesen; im Quell-Schlüsselbund wurde nichts gelöscht." = "Die verschobenen Tokens ließen sich am Ziel nicht wieder lesen. Zur Sicherheit wurde am alten Ort nichts gelöscht.";
+"Wirkt nach dem Neustart von TOTPass." = "Gilt, sobald du TOTPass neu startest.";
+"**iCloud:** Tokens werden über den iCloud-Schlüsselbund mit deinen Geräten abgeglichen." = "**iCloud:** Deine Tokens liegen im iCloud-Schlüsselbund und sind auf all deinen Geräten da.";
+"**Lokal:** Tokens bleiben auf diesem Mac." = "**Lokal:** Deine Tokens bleiben nur auf diesem Mac.";
+"Umschalten verschiebt nichts: Jeder Schlüsselbund hat seine eigenen Tokens." = "Umschalten verschiebt nichts – jeder Schlüsselbund hat seine eigenen Tokens. Zum Umziehen nimm „Tokens verschieben“ weiter unten.";
+"Dieser Build hat keine iCloud-Berechtigung. Dafür muss die App über das Xcode-Projekt gebaut werden (siehe README)." = "Diese Version kann kein iCloud. Dafür muss die App über das Xcode-Projekt gebaut werden (steht im README).";
+"Blase und dieses Fenster öffnen sich erst nach Touch ID oder Passwort." = "Die Blase und dieses Fenster gehen dann erst nach Touch ID oder Passwort auf.";
+"Exportieren verlangt Touch ID oder Passwort." = "Vor jedem Export fragt dein Mac nach Touch ID oder Passwort.";
+"Die Sperre gilt auch für die Browser-Erweiterung: Vor dem Ausfüllen eines Codes fragt der Mac nach Touch ID oder Passwort." = "Die Sperre gilt auch für die Browser-Erweiterung: Bevor sie einen Code einträgt, fragt dein Mac nach Touch ID oder Passwort.";
+"Mit ⌘, ⌥ oder ⌃ kombinieren." = "Bitte mit ⌘, ⌥ oder ⌃ kombinieren.";
+"Dieses Kürzel ist schon vergeben." = "Dieses Kürzel ist schon anderweitig belegt.";
+"iCloud-Schlüsselbund – klicken für lokalen Schlüsselbund" = "Du nutzt gerade den iCloud-Schlüsselbund. Ein Klick wechselt zum lokalen.";
+"Lokaler Schlüsselbund – klicken für iCloud-Schlüsselbund" = "Du nutzt gerade den lokalen Schlüsselbund. Ein Klick wechselt zu iCloud.";
+"Eintrag in der Seitenleiste auswählen oder neuen Token anlegen." = "Wähl links einen Eintrag aus oder leg ein neues Token an.";
+"Noch keine Tokens. Rechtsklick auf das Symbol → Neuer Eintrag." = "Noch keine Tokens da. Rechtsklick aufs Symbol → „Neuer Eintrag …“.";
+"Klicken kopiert den Code" = "Ein Klick kopiert den Code";
+"für Browser-Ausfüllen, z. B. paypal.com" = "fürs Ausfüllen im Browser, z. B. paypal.com";
+"Issuer oder Account angeben." = "Bitte trag einen Issuer oder einen Account ein.";
+"Secret ist kein gültiges Base32." = "Das Secret sieht nicht nach gültigem Base32 aus.";
+"Verlangt Face ID, Touch ID oder den Gerätecode: beim Öffnen der App und vor dem Exportieren." = "TOTPass fragt dann nach Face ID, Touch ID oder deinem Gerätecode – beim Öffnen der App und vor jedem Export.";
+"Nutzt du TOTPass schon auf dem Mac? Dann warte, bis iCloud die Tokens hierher synchronisiert hat, bevor du neue anlegst." = "Nutzt du TOTPass schon auf dem Mac? Dann warte kurz, bis iCloud deine Tokens hergebracht hat, bevor du neue anlegst.";
+"Das Secret lässt sich nicht wiederherstellen. Das Token verschwindet auch auf dem Mac." = "Das Secret ist danach weg und lässt sich nicht wiederherstellen. Das Token verschwindet auch auf deinem Mac.";
+"URL (für Browser-Ausfüllen am Mac)" = "URL (fürs Ausfüllen im Browser am Mac)";
+"Ein Klick auf das Dock-Symbol öffnet dieses Fenster. Ohne Dock-Symbol läuft TOTPass nur in der Menüleiste." = "Ein Klick aufs Dock-Symbol öffnet dieses Fenster. Ohne Dock-Symbol sitzt TOTPass nur in der Menüleiste.";
+"Die Mindestbreite der Blase ergibt sich aus Kartenform und Spaltenzahl." = "Wie schmal die Blase werden kann, hängt von Kartenform und Spaltenzahl ab.";
+"Bisher hat sich keine Erweiterung gemeldet." = "Bisher hat sich noch keine Erweiterung gemeldet.";
+"Eine Erweiterung bekommt erst Codes, nachdem du sie freigegeben hast: hier oder per Touch ID beim ersten Ausfüllen. Eine getrennte Erweiterung muss neu freigegeben werden." = "Eine Erweiterung bekommt erst Codes, wenn du sie freigegeben hast – hier oder per Touch ID, sobald sie zum ersten Mal einen Code eintragen will. Trennst du sie, musst du sie später neu freigeben.";
+"Diese Browser-Erweiterung ist nicht freigegeben. In TOTPass unter Einstellungen → Sicherheit erlauben." = "Diese Browser-Erweiterung ist noch nicht freigegeben. Erlaube sie in TOTPass unter Einstellungen → Sicherheit.";
