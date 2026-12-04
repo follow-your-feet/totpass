@@ -25,6 +25,8 @@ enum Main {
             NativeHost.installManifests()
             let delegate = AppDelegate()
             NSApplication.shared.delegate = delegate
+            // The bundle is a regular app (no LSUIElement): switching an agent app to a Dock icon at run time
+            // is unreliable, hiding the icon before the run loop starts is not.
             NSApp.setActivationPolicy(UserDefaults.standard.bool(forKey: "showDock") ? .regular : .accessory)
             NSApp.run()
         }
