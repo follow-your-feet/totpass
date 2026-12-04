@@ -368,10 +368,18 @@ struct BubbleView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            ProgressBar()
-            if showKeychain {
-                Label(store.iCloud ? "iCloud-Schlüsselbund" : "Lokaler Schlüsselbund", systemImage: store.iCloud ? "icloud" : "internaldrive")
-                    .font(.caption).foregroundStyle(.secondary)
+            HStack(spacing: 8) {
+                ProgressBar()
+                // Switches between the two keychains; each has its own tokens.
+                if showKeychain, Keychain.available {
+                    Button { store.useICloud(!store.iCloud) } label: {
+                        Image(systemName: store.iCloud ? "icloud" : "internaldrive").foregroundStyle(.secondary)
+                    }
+                    .buttonStyle(.plain)
+                    .focusable(false)
+                    .help(store.iCloud ? "iCloud-Schlüsselbund – klicken für lokalen Schlüsselbund"
+                                       : "Lokaler Schlüsselbund – klicken für iCloud-Schlüsselbund")
+                }
             }
             if let error = store.error {
                 Text(error).font(.caption).foregroundStyle(.red)

@@ -33,7 +33,7 @@ struct GeneralTab: View {
                         Stepper("Spalten", value: $columns, in: 1...10).labelsHidden()
                         Text("\(columns) Spalten")
                     }
-                    Toggle("Schlüsselbund anzeigen („iCloud“ oder „Lokal“)", isOn: $showKeychain)
+                    Toggle("Schlüsselbund-Umschalter anzeigen (iCloud / Lokal)", isOn: $showKeychain)
                 }
             }
             LabeledContent("Globales Kürzel:") { ShortcutRecorder() }

@@ -1,18 +1,29 @@
 // Injected into the page (isolated world) with the native host's reply.
 // Must stay self-contained: chrome.scripting serialises this function on its own.
 function totpassFill(res) {
-  const box = (build) => {
+  // `anchor`: field to hang the box under like a dropdown; without it the box sits in the top right corner.
+  const box = (build, anchor) => {
     document.getElementById("totpass-ui")?.remove();
     const host = document.createElement("div");
     host.id = "totpass-ui";
-    host.style.cssText = "position:fixed;top:16px;right:16px;z-index:2147483647";
+    const at = anchor?.getBoundingClientRect();
+    host.style.cssText = "position:fixed;z-index:2147483647;" + (at
+      ? `top:${at.bottom + 4}px;right:${Math.max(document.documentElement.clientWidth - at.right, 4)}px`
+      : "top:16px;right:16px");
     const panel = document.createElement("div");
     panel.style.cssText =
       "font:13px system-ui,sans-serif;background:#222;color:#fff;padding:10px;border-radius:8px;" +
       "box-shadow:0 4px 16px rgba(0,0,0,.4);display:flex;flex-direction:column;gap:6px;max-width:320px";
     host.attachShadow({ mode: "closed" }).append(panel);
-    build(panel, () => host.remove());
+    const close = () => { host.remove(); removeEventListener("mousedown", outside, true); removeEventListener("scroll", close, true); };
+    const outside = (event) => event.target !== host && close();
+    build(panel, close);
     document.documentElement.append(host);
+    if (anchor) {
+      // A dropdown closes on a click elsewhere and when the page scrolls away under it.
+      addEventListener("mousedown", outside, true);
+      addEventListener("scroll", close, true);
+    }
     return host;
   };
   const toast = (text) => {
@@ -70,5 +81,5 @@ function totpassFill(res) {
     cancel.style.cssText = "font:inherit;padding:4px;border:0;background:none;color:#aaa;cursor:pointer";
     cancel.onclick = close;
     panel.append(cancel);
-  });
+  }, field);
 }
