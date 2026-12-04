@@ -300,6 +300,14 @@ struct ShortcutRecorder: View {
                 } label: { Image(systemName: "xmark.circle.fill") }
                     .buttonStyle(.borderless)
                     .help("Kürzel entfernen")
+            } else if monitor == nil {
+                Button {
+                    // Without stored values the registered default (⌥⇧⌘O) applies again.
+                    for key in ["hotKeyLabel", "hotKeyCode", "hotKeyMods"] { UserDefaults.standard.removeObject(forKey: key) }
+                    problem = HotKey.apply() ? nil : tr("Dieses Kürzel ist schon vergeben.")
+                } label: { Image(systemName: "arrow.counterclockwise.circle.fill") }
+                    .buttonStyle(.borderless)
+                    .help("Standardkürzel wiederherstellen")
             }
             if let problem { Text(problem).font(.caption).foregroundStyle(.red) }
         }
