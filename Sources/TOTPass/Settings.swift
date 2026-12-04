@@ -48,7 +48,9 @@ struct GeneralTab: View {
 /// "Ansicht" tab: how the bubble looks.
 struct ViewTab: View {
     @AppStorage("columns") private var columns = 3
+    @AppStorage("showProgress") private var showProgress = true
     @AppStorage("showKeychain") private var showKeychain = false
+    @AppStorage("showGear") private var showGear = true
     @AppStorage("tileRows") private var tileRows = false
     @AppStorage("digitPairs") private var digitPairs = false
 
@@ -79,7 +81,12 @@ struct ViewTab: View {
                 .pickerStyle(.segmented).labelsHidden().fixedSize()
             }
             LabeledContent("Blase:") {
-                Toggle("Schlüsselbund-Umschalter anzeigen (iCloud / Lokal)", isOn: $showKeychain)
+                // Same order as in the bubble's top row, left to right.
+                VStack(alignment: .leading) {
+                    Toggle("Fortschrittsbalken anzeigen", isOn: $showProgress)
+                    Toggle("Schlüsselbund-Umschalter anzeigen (iCloud / Lokal)", isOn: $showKeychain)
+                    Toggle("Einstellungen-Symbol anzeigen", isOn: $showGear)
+                }
             }
         }
         .settingsPage()

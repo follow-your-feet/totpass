@@ -384,6 +384,8 @@ struct BubbleView: View {
     @AppStorage("columns") private var storedColumns = 3
     @AppStorage("width") private var storedWidth = 0.0 // 0 = derive from column count
     @AppStorage("showKeychain") private var showKeychain = false
+    @AppStorage("showProgress") private var showProgress = true
+    @AppStorage("showGear") private var showGear = true
     @State private var gridHeight: CGFloat = 20
     @AppStorage("height") private var storedHeight = 0.0 // of the token area; 0 = as tall as the tokens
     @State private var resizeStart: (mouse: CGPoint, width: CGFloat, height: CGFloat)?
@@ -404,8 +406,9 @@ struct BubbleView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
+            if showProgress || showGear || (showKeychain && Keychain.available) {
             HStack(spacing: 8) {
-                ProgressBar()
+                if showProgress { ProgressBar() } else { Spacer(minLength: 0) }
                 // Switches between the two keychains; each has its own tokens.
                 if showKeychain, Keychain.available {
                     Button { store.useICloud(!store.iCloud) } label: {
@@ -416,14 +419,17 @@ struct BubbleView: View {
                     .help(store.iCloud ? tr("iCloud-Schlüsselbund – klicken für lokalen Schlüsselbund")
                                        : tr("Lokaler Schlüsselbund – klicken für iCloud-Schlüsselbund"))
                 }
-                Button { NSApp.sendAction(#selector(AppDelegate.showSettings), to: nil, from: nil) } label: {
-                    Image(systemName: "gearshape").foregroundStyle(.secondary)
+                if showGear {
+                    Button { NSApp.sendAction(#selector(AppDelegate.showSettings), to: nil, from: nil) } label: {
+                        Image(systemName: "gearshape").foregroundStyle(.secondary)
+                    }
+                    .buttonStyle(.plain)
+                    .focusable(false)
+                    .help("Einstellungen")
                 }
-                .buttonStyle(.plain)
-                .focusable(false)
-                .help("Einstellungen")
             }
             .padding(.horizontal, 14)
+            }
             if let error = store.error {
                 Text(error).font(.caption).foregroundStyle(.red).padding(.horizontal, 14)
             }

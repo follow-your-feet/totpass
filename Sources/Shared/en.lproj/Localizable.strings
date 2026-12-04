@@ -140,3 +140,5 @@
 "Eine Erweiterung bekommt erst Codes, nachdem du sie freigegeben hast: hier oder per Touch ID beim ersten Ausfüllen. Eine getrennte Erweiterung muss neu freigegeben werden." = "An extension only gets codes after you have approved it: here, or with Touch ID the first time it fills in a code. A disconnected extension has to be approved again.";
 "die Browser-Erweiterung in %@ mit TOTPass verbinden" = "connect the browser extension in %@ to TOTPass";
 "Diese Browser-Erweiterung ist nicht freigegeben. In TOTPass unter Einstellungen → Sicherheit erlauben." = "This browser extension is not approved. Allow it in TOTPass under Settings → Security.";
+"Fortschrittsbalken anzeigen" = "Show progress bar";
+"Einstellungen-Symbol anzeigen" = "Show settings icon";
