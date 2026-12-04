@@ -411,39 +411,40 @@ struct BubbleView: View {
                 .focusable(false)
                 .help("Einstellungen")
             }
+            .padding(.horizontal, 14)
             if let error = store.error {
-                Text(error).font(.caption).foregroundStyle(.red)
+                Text(error).font(.caption).foregroundStyle(.red).padding(.horizontal, 14)
             }
             // As tall as the grid; scrolls only once the screen height is used up.
             ScrollView {
                 TokenGrid()
+                    .padding(.horizontal, 14) // inside the scroll view, so the scroll bar sits at the very edge
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { gridHeight = $0 }
             }
             // ponytail: fixed reserve for bar, labels, padding and the popover arrow. If the bubble does not
             // fit below the icon, macOS opens it beside the icon instead of centred under it.
             .frame(height: min(max(gridHeight, 20), screen.height - 150))
         }
-        .padding(14)
+        .padding(.vertical, 14)
         .frame(width: width)
-        .overlay(alignment: .bottomTrailing) { resizeGrip }
+        .overlay(alignment: .leading) { resizeEdge(-1) }
+        .overlay(alignment: .trailing) { resizeEdge(1) }
     }
 
-    /// Drag sideways to change the width. The popover is centred under the icon and grows
-    /// to both sides, hence the factor 2 to keep the grip under the pointer.
-    private var resizeGrip: some View {
-        Image(systemName: "arrow.left.and.right")
-            .font(.system(size: 9, weight: .bold))
-            .foregroundStyle(.secondary)
-            .padding(4)
+    /// Invisible strip along the left (`side` -1) or right (1) edge: drag it like a window edge to change
+    /// the width. The popover stays centred under the icon and grows to both sides, hence the factor 2
+    /// that keeps the edge under the pointer.
+    private func resizeEdge(_ side: CGFloat) -> some View {
+        Color.clear
+            .frame(width: 5)
             .contentShape(Rectangle())
-            .help("Ziehen ändert die Breite")
             .onHover { inside in if inside { NSCursor.resizeLeftRight.push() } else { NSCursor.pop() } }
             .gesture(DragGesture(minimumDistance: 1)
                 .onChanged { _ in
                     let mouseX = NSEvent.mouseLocation.x // screen coordinates: stable while the window moves
                     let start = resizeStart ?? (mouseX, width)
                     resizeStart = start
-                    storedWidth = min(max(start.width + (mouseX - start.mouseX) * 2, 360), screen.width - 20)
+                    storedWidth = min(max(start.width + (mouseX - start.mouseX) * 2 * side, 360), screen.width - 20)
                 }
                 .onEnded { _ in resizeStart = nil })
     }
