@@ -311,12 +311,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     @objc private func showTokens() {
         manager.form = nil
-        showWindow(tab: 3)
+        showWindow(tab: 4)
     }
 
     @objc private func newToken() {
         manager.form = FormState(token: Token(), category: "", isNew: true)
-        showWindow(tab: 3)
+        showWindow(tab: 4)
     }
 
     private func showWindow(tab: Int) {
@@ -330,6 +330,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             tabs.tabStyle = .toolbar // icon tabs in the title bar, like a classic preferences window
             let pages: [(String, String, AnyView)] = [
                 (tr("Allgemein"), "gearshape", AnyView(GeneralTab().environmentObject(store))),
+                (tr("Ansicht"), "rectangle.grid.2x2", AnyView(ViewTab())),
                 ("iCloud", "icloud", AnyView(ICloudTab().environmentObject(store))),
                 (tr("Sicherheit"), "lock", AnyView(SecurityTab())),
                 ("Tokens", "key", AnyView(TokensTab().environmentObject(store).environmentObject(manager))),
@@ -387,8 +388,16 @@ struct BubbleView: View {
 
     @EnvironmentObject private var bubbleScreen: BubbleScreen
     private var screen: CGSize { bubbleScreen.size }
+    @AppStorage("tileRows") private var tileRows = false
+    @AppStorage("digitPairs") private var digitPairs = false
+    private var columns: CGFloat { CGFloat(min(max(storedColumns, 1), 10)) }
+    /// What the tiles need: code beside the name takes about twice the room, pairs of digits a little more.
+    private var minWidth: CGFloat {
+        let tile: CGFloat = (tileRows ? 235 : 125) + (digitPairs ? 14 : 0)
+        return columns * tile + (columns - 1) * 8 + 28
+    }
     private var width: CGFloat {
-        min(max(storedWidth > 0 ? storedWidth : Double(min(max(storedColumns, 1), 10)) * 200 + 28, 360), screen.width - 20)
+        min(max(storedWidth > 0 ? storedWidth : minWidth + columns * 60, minWidth), screen.width - 20)
     }
 
     var body: some View {
@@ -456,7 +465,7 @@ struct BubbleView: View {
                     let mouse = NSEvent.mouseLocation // screen coordinates: stable while the window moves
                     let start = resizeStart ?? (mouse, width, scrollHeight)
                     resizeStart = start
-                    if x != 0 { storedWidth = min(max(start.width + (mouse.x - start.mouse.x) * 2 * x, 360), screen.width - 20) }
+                    if x != 0 { storedWidth = min(max(start.width + (mouse.x - start.mouse.x) * 2 * x, minWidth), screen.width - 20) }
                     if y { storedHeight = min(max(start.height + start.mouse.y - mouse.y, 80), maxScrollHeight) }
                 }
                 .onEnded { _ in
@@ -805,20 +814,36 @@ struct TokenTile: View {
     var codeOnly = false // just the code, centred (preview in the token form)
     @State private var copied = false
     @State private var hovering = false
+    @AppStorage("tileRows") private var tileRows = false     // code beside the name instead of below it
+    @AppStorage("digitPairs") private var digitPairs = false // 12 34 56 instead of 123 456
+
+    private var names: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            if issuerLine {
+                Text(shownIssuer.isEmpty ? " " : shownIssuer).font(.callout.weight(.semibold)).lineLimit(1)
+            }
+            if !codeOnly {
+                Text(token.account.isEmpty ? " " : token.account)
+                    .font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+            }
+        }
+    }
+
+    private var code: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { context in
+            Text(copied ? tr("Kopiert") : display(TOTP.code(secret: token.secret, at: context.date)))
+                .font(.system(size: 22, weight: .light, design: .monospaced))
+                .lineLimit(1).fixedSize()
+        }
+    }
 
     var body: some View {
         Button(action: copy) {
-            VStack(alignment: .leading, spacing: 2) {
-                if issuerLine {
-                    Text(shownIssuer.isEmpty ? " " : shownIssuer).font(.callout.weight(.semibold)).lineLimit(1)
-                }
-                if !codeOnly {
-                    Text(token.account.isEmpty ? " " : token.account)
-                        .font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
-                }
-                TimelineView(.periodic(from: .now, by: 1)) { context in
-                    Text(copied ? tr("Kopiert") : display(TOTP.code(secret: token.secret, at: context.date)))
-                        .font(.system(size: 22, weight: .light, design: .monospaced))
+            Group {
+                if tileRows && !codeOnly {
+                    HStack(spacing: 8) { names; Spacer(minLength: 0); code }
+                } else {
+                    VStack(alignment: .leading, spacing: 2) { names; code }
                 }
             }
             .frame(maxWidth: .infinity, alignment: codeOnly ? .center : .leading)
@@ -842,7 +867,8 @@ struct TokenTile: View {
 
     private func display(_ code: String?) -> String {
         guard let code else { return tr("ungültig") }
-        return code.prefix(3) + " " + code.suffix(3)
+        return digitPairs ? [code.prefix(2), code.dropFirst(2).prefix(2), code.suffix(2)].joined(separator: " ")
+                          : code.prefix(3) + " " + code.suffix(3)
     }
 
     private func copy() {

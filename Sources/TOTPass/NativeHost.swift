@@ -1,5 +1,20 @@
-import Foundation
+import AppKit
 import LocalAuthentication
+
+/// A browser extension that has talked to the app. It gets codes only once `allowed`.
+struct ExtensionLink: Codable, Identifiable, Equatable {
+    var browser: String // name of the app that started the host, e.g. "Google Chrome"
+    var origin: String  // chrome-extension://<id>/ or the Firefox add-on id
+    var allowed = false
+    var lastUsed = Date()
+    var id: String { browser + "|" + origin }
+
+    /// Shared between the app and the host processes the browsers start (same preferences domain).
+    static var all: [ExtensionLink] {
+        get { UserDefaults.standard.data(forKey: "extensions").flatMap { try? JSONDecoder().decode([ExtensionLink].self, from: $0) } ?? [] }
+        set { UserDefaults.standard.set(try? JSONEncoder().encode(newValue), forKey: "extensions") }
+    }
+}
 
 /// Browser native-messaging host. The browser launches this same binary and talks
 /// length-prefixed JSON over stdio — no network port, no socket.
@@ -32,12 +47,35 @@ enum NativeHost {
             do {
                 let answer = reply(forURL: url, categories: try Keychain.load())
                 let count = (answer["matches"] as? [Any])?.count ?? 0
-                if message["check"] as? Bool == true {
+                let check = message["check"] as? Bool == true
+                var links = ExtensionLink.all
+                let origin = CommandLine.arguments.dropFirst().first { $0.hasPrefix("chrome-extension://") || $0 == firefoxExtensionID } ?? "?"
+                let browser = NSRunningApplication(processIdentifier: getppid())?.localizedName ?? "Browser"
+                var link = links.first { $0.browser == browser && $0.origin == origin } ?? ExtensionLink(browser: browser, origin: origin)
+                var justAuthorized = false
+                if !link.allowed, !check {
+                    // First real request of this extension in this browser: the user confirms it once.
+                    justAuthorized = authenticated(tr("die Browser-Erweiterung in %@ mit TOTPass verbinden", browser), withoutPassword: false)
+                    link.allowed = justAuthorized
+                }
+                if !link.allowed {
+                    // Unknown extensions learn nothing, not even whether a token exists.
+                    response = check ? ["has": false] : ["error": tr("Diese Browser-Erweiterung ist nicht freigegeben. In TOTPass unter Einstellungen → Sicherheit erlauben.")]
+                } else if check {
                     response = ["has": count > 0] // only yes or no: needs no unlocking
-                } else if count > 0, !unlocked() {
+                } else if count > 0, !justAuthorized, UserDefaults.standard.bool(forKey: "lockApp"),
+                          !authenticated(tr("einen Code im Browser ausfüllen"), withoutPassword: true) {
                     response = ["error": tr("TOTPass ist gesperrt.")]
                 } else {
                     response = answer
+                }
+                // Remember the extension: new ones show up in the settings, used ones get a fresh date.
+                if !check || !links.contains(where: { $0.id == link.id }) {
+                    if !check { link.lastUsed = Date() }
+                    links.removeAll { $0.id == link.id }
+                    links.append(link)
+                    ExtensionLink.all = links
+                    UserDefaults.standard.synchronize()
                 }
             } catch { response = ["error": error.localizedDescription] }
         } else {
@@ -48,15 +86,14 @@ enum NativeHost {
         FileHandle.standardOutput.write(Data(bytes: &size, count: 4) + body)
     }
 
-    /// With "TOTPass sperren" on, handing out a code needs Touch ID or the password, like opening the bubble.
-    /// Blocks until the system dialog is answered.
-    private static func unlocked() -> Bool {
-        guard UserDefaults.standard.bool(forKey: "lockApp") else { return true }
+    /// Touch ID or the password, in the system dialog. Blocks until it is answered.
+    /// `withoutPassword`: the answer on a Mac that has no password at all and so cannot ask.
+    private static func authenticated(_ reason: String, withoutPassword: Bool) -> Bool {
         let context = LAContext()
-        guard context.canEvaluatePolicy(.deviceOwnerAuthentication, error: nil) else { return true }
+        guard context.canEvaluatePolicy(.deviceOwnerAuthentication, error: nil) else { return withoutPassword }
         let done = DispatchSemaphore(value: 0)
         var ok = false
-        context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: tr("einen Code im Browser ausfüllen")) { success, _ in
+        context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason) { success, _ in
             ok = success
             done.signal()
         }

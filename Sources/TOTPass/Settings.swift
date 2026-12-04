@@ -4,8 +4,6 @@ import SwiftUI
 
 /// "Allgemein" tab of the management window.
 struct GeneralTab: View {
-    @AppStorage("columns") private var columns = 3
-    @AppStorage("showKeychain") private var showKeychain = false
     @AppStorage("showDock") private var showDock = false
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @State private var problem: String?
@@ -36,21 +34,53 @@ struct GeneralTab: View {
                         .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
             }
-            LabeledContent("Blase:") {
-                VStack(alignment: .leading) {
-                    HStack {
-                        Stepper("Spalten", value: $columns, in: 1...10).labelsHidden()
-                        Text("\(columns) Spalten")
-                    }
-                    Toggle("Schlüsselbund-Umschalter anzeigen (iCloud / Lokal)", isOn: $showKeychain)
-                }
-            }
             LabeledContent("Globales Kürzel:") { ShortcutRecorder() }
             LabeledContent("Sprache:") {
                 VStack(alignment: .leading) { LanguagePicker().labelsHidden().fixedSize() }
             }
             Divider().padding(.vertical, 6)
             LabeledContent("Import / Export:") { BackupButtons() }
+        }
+        .settingsPage()
+    }
+}
+
+/// "Ansicht" tab: how the bubble looks.
+struct ViewTab: View {
+    @AppStorage("columns") private var columns = 3
+    @AppStorage("showKeychain") private var showKeychain = false
+    @AppStorage("tileRows") private var tileRows = false
+    @AppStorage("digitPairs") private var digitPairs = false
+
+    var body: some View {
+        Form {
+            LabeledContent("Spalten:") {
+                HStack {
+                    Stepper("Spalten", value: $columns, in: 1...10).labelsHidden()
+                    Text("\(columns) Spalten")
+                }
+            }
+            LabeledContent("Karten:") {
+                VStack(alignment: .leading) {
+                    Picker("Karten", selection: $tileRows) {
+                        Text("Code unter dem Namen").tag(false)
+                        Text("Code neben dem Namen").tag(true)
+                    }
+                    .pickerStyle(.segmented).labelsHidden().fixedSize()
+                    Text("Die Mindestbreite der Blase ergibt sich aus Kartenform und Spaltenzahl.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            LabeledContent("Zifferngruppen:") {
+                Picker("Zifferngruppen", selection: $digitPairs) {
+                    Text(verbatim: "123 456").tag(false)
+                    Text(verbatim: "12 34 56").tag(true)
+                }
+                .pickerStyle(.segmented).labelsHidden().fixedSize()
+            }
+            LabeledContent("Blase:") {
+                Toggle("Schlüsselbund-Umschalter anzeigen (iCloud / Lokal)", isOn: $showKeychain)
+            }
         }
         .settingsPage()
     }
@@ -150,6 +180,8 @@ struct ICloudTab: View {
 
 /// "Sicherheit" tab.
 struct SecurityTab: View {
+    @State private var links = ExtensionLink.all
+
     var body: some View {
         Form {
             LabeledContent("Sperre:") {
@@ -165,14 +197,56 @@ struct SecurityTab: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
+            Divider().padding(.vertical, 6)
+            LabeledContent("Browser-Erweiterungen:") {
+                VStack(alignment: .leading, spacing: 8) {
+                    if links.isEmpty { Text("Bisher hat sich keine Erweiterung gemeldet.").foregroundStyle(.secondary) }
+                    ForEach(links) { link in
+                        HStack(alignment: .top) {
+                            Image(systemName: link.allowed ? "checkmark.circle.fill" : "questionmark.circle.fill")
+                                .foregroundStyle(link.allowed ? .green : .orange)
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(verbatim: link.browser)
+                                Text(verbatim: link.origin).font(.caption2).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                                Text(link.allowed ? tr("zuletzt benutzt: %@", link.lastUsed.formatted(date: .abbreviated, time: .shortened))
+                                                  : tr("wartet auf Freigabe"))
+                                    .font(.caption).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            if !link.allowed {
+                                Button("Erlauben") {
+                                    Auth.require(tr("die Browser-Erweiterung freigeben")) { ok in if ok { update(link) { $0.allowed = true } } }
+                                }
+                            }
+                            Button(link.allowed ? tr("Trennen") : tr("Entfernen")) { update(link, nil) }
+                        }
+                    }
+                    Text("Eine Erweiterung bekommt erst Codes, nachdem du sie freigegeben hast: hier oder per Touch ID beim ersten Ausfüllen. Eine getrennte Erweiterung muss neu freigegeben werden.")
+                        .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
+            }
         }
         .settingsPage()
+        // The list is written by the host processes the browsers start, so look again whenever the app comes forward.
+        .onAppear { links = ExtensionLink.all }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in links = ExtensionLink.all }
     }
 }
 
 private extension View {
     func settingsPage() -> some View {
         padding(24).frame(maxWidth: 640, maxHeight: .infinity, alignment: .top).frame(maxWidth: .infinity)
+    }
+}
+
+private extension SecurityTab {
+    /// Changes one entry, or removes it when `change` is nil. Reads the list fresh: a browser may have written meanwhile.
+    func update(_ link: ExtensionLink, _ change: ((inout ExtensionLink) -> Void)?) {
+        var all = ExtensionLink.all
+        guard let index = all.firstIndex(where: { $0.id == link.id }) else { return }
+        if let change { change(&all[index]) } else { all.remove(at: index) }
+        ExtensionLink.all = all
+        links = all
     }
 }
 
