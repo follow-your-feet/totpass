@@ -25,7 +25,7 @@ enum Main {
             NativeHost.installManifests()
             let delegate = AppDelegate()
             NSApplication.shared.delegate = delegate
-            NSApp.setActivationPolicy(.accessory)
+            NSApp.setActivationPolicy(UserDefaults.standard.bool(forKey: "showDock") ? .regular : .accessory)
             NSApp.run()
         }
     }
@@ -189,7 +189,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         edit.addItem(withTitle: "Close", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
         let editItem = NSMenuItem()
         editItem.submenu = edit
+        // The first menu is the application menu; it is only visible with the Dock icon turned on.
+        let app = NSMenu()
+        app.addItem(withTitle: tr("Einstellungen …"), action: #selector(showSettings), keyEquivalent: ",").target = self
+        app.addItem(.separator())
+        app.addItem(withTitle: tr("TOTPass beenden"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        let appItem = NSMenuItem()
+        appItem.submenu = app
         NSApp.mainMenu = NSMenu()
+        NSApp.mainMenu?.addItem(appItem)
         NSApp.mainMenu?.addItem(editItem)
 
         let host = NSHostingController(rootView: BubbleView().environmentObject(store).environmentObject(bubbleScreen))
@@ -215,6 +223,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             }
         }
     }
+
+    /// Click on the Dock icon: show the settings window, or bring it to the front.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        showSettings()
+        return false
+    }
+
+    /// Closing the window never quits; that takes the menu or a right click on the Dock icon.
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 
     @objc private func statusItemClicked() {
         let event = NSApp.currentEvent

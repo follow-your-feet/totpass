@@ -119,3 +119,5 @@
 "Account (Benutzername oder E-Mail)" = "Account (user name or e-mail)";
 "URL (für Browser-Ausfüllen am Mac)" = "URL (for filling in the browser on the Mac)";
 "Vorschau" = "Preview";
+"Symbol im Dock anzeigen" = "Show icon in the Dock";
+"Ein Klick auf das Dock-Symbol öffnet dieses Fenster. Ohne Dock-Symbol läuft TOTPass nur in der Menüleiste." = "A click on the Dock icon opens this window. Without the Dock icon TOTPass only runs in the menu bar.";

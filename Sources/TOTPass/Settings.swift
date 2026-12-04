@@ -6,6 +6,7 @@ import SwiftUI
 struct GeneralTab: View {
     @AppStorage("columns") private var columns = 3
     @AppStorage("showKeychain") private var showKeychain = false
+    @AppStorage("showDock") private var showDock = false
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @State private var problem: String?
 
@@ -25,6 +26,14 @@ struct GeneralTab: View {
                             }
                         }))
                     if let problem { Text(problem).font(.caption).foregroundStyle(.red) }
+                    Toggle("Symbol im Dock anzeigen", isOn: Binding(get: { showDock }, set: { show in
+                        showDock = show
+                        NSApp.setActivationPolicy(show ? .regular : .accessory)
+                        // Hiding the Dock icon also sends the app to the background; keep this window in front.
+                        NSApp.activate(ignoringOtherApps: true)
+                    }))
+                    Text("Ein Klick auf das Dock-Symbol öffnet dieses Fenster. Ohne Dock-Symbol läuft TOTPass nur in der Menüleiste.")
+                        .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
             }
             LabeledContent("Blase:") {
