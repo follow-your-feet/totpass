@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "TOTPass",
-  "version": "1.0",
-  "description": "Fills one-time codes from the TOTPass macOS menu bar app into the field you clicked.",
+  "version": "1.1",
+  "description": "Fills one-time codes from the TOTPass macOS menu bar app into login forms with one click.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAlNnd9BPLka60QdRHdGFg+0Itpi+xAA6unm/6lzNYZAYXGUAVFmTKZsGHeHCQfsxyKAhscxgeNZKv/K0HjmpLqdyOhhG9KU3NxvdUGVUloKvPjuxICp3+COBnW2vgQKpBsKaS5sUMCaxhFNBEHij7O7QRm3xX8PvPVKwk1C2WTKvEBawBOZN56MClmF/jtZeAGucewjv8Wctexacyo28ulIuNB6jPEr/LiT2ZyUqxkcBEI6H6NNsxv99dE6Kxl+Qj1uq7z59nQyHrUt69SZc1/ZlWmlhDYe8VQi/645+bSWmvzo88m2titWdM+1Sa792g9yrb1c9WEXChdBe6jz6BlwIDAQAB",
   "permissions": [
     "nativeMessaging",
@@ -51,5 +51,30 @@
     "48": "icons/icon48.png",
     "128": "icons/icon128.png"
   },
-  "homepage_url": "https://github.com/follow-your-feet/totpass"
+  "homepage_url": "https://github.com/follow-your-feet/totpass",
+  "content_scripts": [
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "js": [
+        "fill.js",
+        "content.js"
+      ],
+      "all_frames": true,
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "icons/icon32.png"
+      ],
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ]
+    }
+  ]
 }
