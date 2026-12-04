@@ -8,6 +8,7 @@ APP=build/TOTPass.app
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp Resources/mac/AppIcon.icns Resources/mac/MenuIcon*.png "$APP/Contents/Resources/"
+cp -R Sources/Shared/*.lproj "$APP/Contents/Resources/"
 cp .build/release/TOTPass "$APP/Contents/MacOS/TOTPass"
 cat > "$APP/Contents/Info.plist" <<'EOF'
 <?xml version="1.0" encoding="UTF-8"?>
@@ -15,6 +16,7 @@ cat > "$APP/Contents/Info.plist" <<'EOF'
 <plist version="1.0">
 <dict>
     <key>CFBundleIdentifier</key><string>com.follow-your-feet.totpass</string>
+    <key>CFBundleDevelopmentRegion</key><string>en</string>
     <key>CFBundleName</key><string>TOTPass</string>
     <key>CFBundleExecutable</key><string>TOTPass</string>
     <key>CFBundleIconFile</key><string>AppIcon</string>

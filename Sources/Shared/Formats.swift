@@ -15,7 +15,7 @@ enum Formats {
     }
 
     struct NothingFound: LocalizedError {
-        var errorDescription: String? { "Keine Tokens gefunden (erwartet: JSON-Export oder Bild mit QR-Code)." }
+        var errorDescription: String? { tr("Keine Tokens gefunden (erwartet: JSON-Export oder Bild mit QR-Code).") }
     }
 
     /// Reads any supported file except the TOTPass backup, which `Backup` handles.

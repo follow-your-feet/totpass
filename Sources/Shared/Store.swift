@@ -42,7 +42,7 @@ enum Keychain {
     struct Failure: LocalizedError {
         let status: OSStatus
         var errorDescription: String? {
-            "Keychain: " + (SecCopyErrorMessageString(status, nil) as String? ?? "Fehler \(status)")
+            "Keychain: " + (SecCopyErrorMessageString(status, nil) as String? ?? tr("Fehler %d", Int(status)))
         }
     }
 
@@ -105,7 +105,9 @@ enum Keychain {
 }
 
 final class Store: ObservableObject {
-    static let unsorted = "Sonstiges"
+    // ponytail: the name is stored with the tokens. Devices in different languages each get their own
+    // default category; give it a fixed id if that ever matters.
+    static var unsorted: String { tr("Sonstiges") }
 
     @Published var categories: [Category] = [] { didSet { save() } }
     @Published var error: String?
@@ -138,7 +140,7 @@ final class Store: ObservableObject {
             canSave = true
             error = nil
         } catch {
-            self.error = error.localizedDescription + " — Tokens nicht geladen, Speichern gesperrt."
+            self.error = error.localizedDescription + tr(" — Tokens nicht geladen, Speichern gesperrt.")
         }
     }
 
@@ -151,7 +153,7 @@ final class Store: ObservableObject {
     }
 
     struct MoveFailure: LocalizedError {
-        var errorDescription: String? { "Die verschobenen Tokens ließen sich nicht zurücklesen; im Quell-Schlüsselbund wurde nichts gelöscht." }
+        var errorDescription: String? { tr("Die verschobenen Tokens ließen sich nicht zurücklesen; im Quell-Schlüsselbund wurde nichts gelöscht.") }
     }
 
     /// Moves tokens from one keychain to the other, keeping their category names.
@@ -296,10 +298,10 @@ final class Store: ObservableObject {
             }
         }
         if added > 0 { categories = cats }
-        if let error { return "Import nicht gespeichert: " + error }
-        var parts = ["\(added) importiert"]
-        if duplicates > 0 { parts.append("\(duplicates) schon vorhanden") }
-        if !unsupported.isEmpty { parts.append("\(unsupported.count) nicht unterstützt: " + unsupported.joined(separator: ", ")) }
+        if let error { return tr("Import nicht gespeichert: ") + error }
+        var parts = [tr("%d importiert", added)]
+        if duplicates > 0 { parts.append(tr("%d schon vorhanden", duplicates)) }
+        if !unsupported.isEmpty { parts.append(tr("%d nicht unterstützt: ", unsupported.count) + unsupported.joined(separator: ", ")) }
         return parts.joined(separator: ", ") + "."
     }
 }

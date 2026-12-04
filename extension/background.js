@@ -4,15 +4,16 @@ if (typeof importScripts === "function") importScripts("fill.js");
 const HOST = "com.totpass.host";
 
 chrome.runtime.onInstalled.addListener(() => {
-  chrome.contextMenus.create({ id: "fill-otp", title: "OTP ausfüllen (TOTPass)", contexts: ["editable"] });
+  chrome.contextMenus.create({ id: "fill-otp", title: chrome.i18n.getMessage("fill"), contexts: ["editable"] });
 });
 
 // The app only returns tokens whose stored URL matches `url`.
-async function ask(url) {
+// `check`: only ask whether there is a token (no codes, and no unlocking if the app is locked).
+async function ask(url, check = false) {
   try {
-    return await chrome.runtime.sendNativeMessage(HOST, { url });
+    return await chrome.runtime.sendNativeMessage(HOST, check ? { url, check } : { url });
   } catch (e) {
-    return { error: "App nicht erreichbar – TOTPass einmal starten. (" + (e?.message || e) + ")" };
+    return { error: chrome.i18n.getMessage("appUnreachable") + " (" + (e?.message || e) + ")" };
   }
 }
 
@@ -27,7 +28,9 @@ async function fillOtp(tab, url, frameId = 0) {
 // "has": is there a token for this address (no codes leave the background). "fill": the codes, after a click.
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
   if (!/^https?:/.test(sender.url || "")) return;
-  ask(sender.url).then((reply) => respond(message.type === "fill" ? reply : !!reply.matches?.length));
+  const fill = message.type === "fill";
+  // `matches` instead of `has`: an app older than the check request answers with the full reply.
+  ask(sender.url, !fill).then((reply) => respond(fill ? reply : reply.has ?? !!reply.matches?.length));
   return true; // answer comes later
 });
 

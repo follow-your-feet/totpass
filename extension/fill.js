@@ -1,6 +1,7 @@
 // Injected into the page (isolated world) with the native host's reply.
 // Must stay self-contained: chrome.scripting serialises this function on its own.
 function totpassFill(res) {
+  const text = (key) => chrome.i18n.getMessage(key);
   // `anchor`: field to hang the box under like a dropdown; without it the box sits in the top right corner.
   const box = (build, anchor) => {
     document.getElementById("totpass-ui")?.remove();
@@ -33,12 +34,12 @@ function totpassFill(res) {
 
   if (res.error) return toast(res.error);
   const matches = res.matches || [];
-  if (!matches.length) return toast("Kein Token für diese Seite. In der App beim Token die URL eintragen.");
+  if (!matches.length) return toast(text("noToken"));
 
   let field = document.activeElement;
   while (field?.shadowRoot?.activeElement) field = field.shadowRoot.activeElement;
   if (field?.tagName !== "INPUT") field = document.querySelector('input[autocomplete="one-time-code"]');
-  if (!field) return toast("Erst ins OTP-Feld klicken.");
+  if (!field) return toast(text("clickField"));
 
   // Native setter + events so React/Vue-controlled inputs notice the change.
   const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
@@ -65,7 +66,7 @@ function totpassFill(res) {
   // ponytail: codes are from the moment of the click; a picker left open past the 30 s window fills a stale code.
   box((panel, close) => {
     const title = document.createElement("div");
-    title.textContent = "TOTPass – welcher Account?";
+    title.textContent = text("whichAccount");
     title.style.cssText = "font-weight:600";
     panel.append(title);
     for (const match of matches) {
@@ -77,7 +78,7 @@ function totpassFill(res) {
       panel.append(button);
     }
     const cancel = document.createElement("button");
-    cancel.textContent = "Abbrechen";
+    cancel.textContent = text("cancel");
     cancel.style.cssText = "font:inherit;padding:4px;border:0;background:none;color:#aaa;cursor:pointer";
     cancel.onclick = close;
     panel.append(cancel);

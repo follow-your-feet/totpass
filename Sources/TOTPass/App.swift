@@ -11,6 +11,13 @@ enum Main {
             for (key, value) in defaults.persistentDomain(forName: "com.totpass.app") ?? [:] { defaults.set(value, forKey: key) }
         }
         if CommandLine.arguments.contains("--selftest") {
+            // The test compares German texts, whatever language the Mac runs in.
+            defaults.setVolatileDomain(["AppleLanguages": ["de"]], forName: UserDefaults.argumentDomain)
+            // A bundle without the English table would silently show German to everyone.
+            if Bundle.main.bundlePath.hasSuffix(".app") {
+                let table = Bundle.main.path(forResource: "Localizable", ofType: "strings", inDirectory: nil, forLocalization: "en")
+                precondition(table.flatMap { NSDictionary(contentsOfFile: $0) }?["Einstellungen"] as? String == "Settings", "en.lproj missing")
+            }
             selfTest()
         } else if NativeHost.isInvokedByBrowser {
             NativeHost.run()
@@ -217,7 +224,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private func togglePopover() {
         guard let button = statusItem.button else { return }
         if popover.isShown { return popover.performClose(nil) }
-        Auth.gate("lockApp", "Codes anzeigen") { [self] in
+        Auth.gate("lockApp", tr("Codes anzeigen")) { [self] in
             NSApp.activate(ignoringOtherApps: true)
             store.reload() // another device may have changed the synced tokens
             measureScreen()
@@ -235,11 +242,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private func showMenu() {
         popover.performClose(nil)
         let menu = NSMenu()
-        menu.addItem(withTitle: "Neuer Eintrag …", action: #selector(newToken), keyEquivalent: "").target = self
-        menu.addItem(withTitle: "Tokens bearbeiten …", action: #selector(showTokens), keyEquivalent: "").target = self
-        menu.addItem(withTitle: "Einstellungen …", action: #selector(showSettings), keyEquivalent: "").target = self
+        menu.addItem(withTitle: tr("Neuer Eintrag …"), action: #selector(newToken), keyEquivalent: "").target = self
+        menu.addItem(withTitle: tr("Tokens bearbeiten …"), action: #selector(showTokens), keyEquivalent: "").target = self
+        menu.addItem(withTitle: tr("Einstellungen …"), action: #selector(showSettings), keyEquivalent: "").target = self
         menu.addItem(.separator())
-        menu.addItem(withTitle: "TOTPass beenden", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "")
+        menu.addItem(withTitle: tr("TOTPass beenden"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "")
         // Attach the menu only for this click, so the left click keeps opening the popover.
         statusItem.menu = menu
         statusItem.button?.performClick(nil)
@@ -283,7 +290,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
     }
 
-    @objc private func showSettings() { showWindow(tab: 0) }
+    @objc fileprivate func showSettings() { showWindow(tab: 0) }
 
     @objc private func showTokens() {
         manager.form = nil
@@ -297,7 +304,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     private func showWindow(tab: Int) {
         // The window shows secrets and the lock settings themselves, so the lock covers all of it.
-        Auth.gate("lockApp", "Tokens und Einstellungen anzeigen") { [self] in openWindow(tab: tab) }
+        Auth.gate("lockApp", tr("Tokens und Einstellungen anzeigen")) { [self] in openWindow(tab: tab) }
     }
 
     private func openWindow(tab: Int) {
@@ -305,9 +312,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         if window == nil {
             tabs.tabStyle = .toolbar // icon tabs in the title bar, like a classic preferences window
             let pages: [(String, String, AnyView)] = [
-                ("Allgemein", "gearshape", AnyView(GeneralTab().environmentObject(store))),
+                (tr("Allgemein"), "gearshape", AnyView(GeneralTab().environmentObject(store))),
                 ("iCloud", "icloud", AnyView(ICloudTab().environmentObject(store))),
-                ("Sicherheit", "lock", AnyView(SecurityTab())),
+                (tr("Sicherheit"), "lock", AnyView(SecurityTab())),
                 ("Tokens", "key", AnyView(TokensTab().environmentObject(store).environmentObject(manager))),
             ]
             for (title, symbol, view) in pages {
@@ -377,9 +384,15 @@ struct BubbleView: View {
                     }
                     .buttonStyle(.plain)
                     .focusable(false)
-                    .help(store.iCloud ? "iCloud-Schlüsselbund – klicken für lokalen Schlüsselbund"
-                                       : "Lokaler Schlüsselbund – klicken für iCloud-Schlüsselbund")
+                    .help(store.iCloud ? tr("iCloud-Schlüsselbund – klicken für lokalen Schlüsselbund")
+                                       : tr("Lokaler Schlüsselbund – klicken für iCloud-Schlüsselbund"))
                 }
+                Button { NSApp.sendAction(#selector(AppDelegate.showSettings), to: nil, from: nil) } label: {
+                    Image(systemName: "gearshape").foregroundStyle(.secondary)
+                }
+                .buttonStyle(.plain)
+                .focusable(false)
+                .help("Einstellungen")
             }
             if let error = store.error {
                 Text(error).font(.caption).foregroundStyle(.red)
@@ -759,7 +772,7 @@ struct TokenTile: View {
                         .font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
                 }
                 TimelineView(.periodic(from: .now, by: 1)) { context in
-                    Text(copied ? "Kopiert" : display(TOTP.code(secret: token.secret, at: context.date)))
+                    Text(copied ? tr("Kopiert") : display(TOTP.code(secret: token.secret, at: context.date)))
                         .font(.system(size: 22, weight: .light, design: .monospaced))
                 }
             }
@@ -783,7 +796,7 @@ struct TokenTile: View {
     private var shownIssuer: String { TokenTile.issuer(of: token, in: categoryName) }
 
     private func display(_ code: String?) -> String {
-        guard let code else { return "ungültig" }
+        guard let code else { return tr("ungültig") }
         return code.prefix(3) + " " + code.suffix(3)
     }
 
@@ -824,7 +837,7 @@ struct TokenForm: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text(original.isNew ? "Neues Token" : "Token bearbeiten").font(.headline)
+            Text(original.isNew ? tr("Neues Token") : tr("Token bearbeiten")).font(.headline)
             Form {
                 LabeledContent("Kategorie") {
                     HStack {
@@ -856,7 +869,7 @@ struct TokenForm: View {
                         Button { showSecret.toggle() } label: { Image(systemName: showSecret ? "eye.slash" : "eye") }
                             .buttonStyle(.borderless)
                             .focusable(false)
-                            .help(showSecret ? "Secret verbergen" : "Secret anzeigen")
+                            .help(showSecret ? tr("Secret verbergen") : tr("Secret anzeigen"))
                     }
                 }
                 TextField("URL", text: $state.token.url, prompt: Text("für Browser-Ausfüllen, z. B. paypal.com"))
@@ -869,7 +882,7 @@ struct TokenForm: View {
             HStack {
                 if let onDelete {
                     // Two clicks to delete: a lost secret cannot be recovered.
-                    Button(confirmDelete ? "Wirklich löschen?" : "Löschen", role: .destructive) {
+                    Button(confirmDelete ? tr("Wirklich löschen?") : tr("Löschen"), role: .destructive) {
                         if confirmDelete { onDelete() } else { confirmDelete = true }
                     }
                 }
@@ -894,8 +907,8 @@ struct TokenForm: View {
         token.account = token.account.trimmingCharacters(in: .whitespaces)
         token.url = token.url.trimmingCharacters(in: .whitespaces)
         token.secret = cleanSecret
-        guard !token.issuer.isEmpty || !token.account.isEmpty else { problem = "Issuer oder Account angeben."; return }
-        guard TOTP.code(secret: token.secret) != nil else { problem = "Secret ist kein gültiges Base32."; return }
+        guard !token.issuer.isEmpty || !token.account.isEmpty else { problem = tr("Issuer oder Account angeben."); return }
+        guard TOTP.code(secret: token.secret) != nil else { problem = tr("Secret ist kein gültiges Base32."); return }
         problem = nil
         store.upsert(token, category: state.category)
         onSaved(token)

@@ -34,7 +34,7 @@ Privacy and security
 - To show the icon, the add-on looks for code fields on the pages you open and asks the local app whether it has a token for that address. Codes are only fetched when you click.
 - No data is collected. Nothing leaves your computer.
 
-The source code is public under the MIT license. Menu texts are currently in German.
+The source code is public under the MIT license. App and add-on are available in English and German.
 
 **DE:**
 

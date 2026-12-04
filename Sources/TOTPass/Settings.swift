@@ -37,6 +37,9 @@ struct GeneralTab: View {
                 }
             }
             LabeledContent("Globales Kürzel:") { ShortcutRecorder() }
+            LabeledContent("Sprache:") {
+                VStack(alignment: .leading) { LanguagePicker().labelsHidden().fixedSize() }
+            }
             Divider().padding(.vertical, 6)
             LabeledContent("Import / Export:") { BackupButtons() }
         }
@@ -68,8 +71,8 @@ struct ICloudTab: View {
                     Text("**iCloud:** Tokens werden über den iCloud-Schlüsselbund mit deinen Geräten abgeglichen.")
                     Text("**Lokal:** Tokens bleiben auf diesem Mac.")
                     Text(Keychain.available
-                         ? "Umschalten verschiebt nichts: Jeder Schlüsselbund hat seine eigenen Tokens."
-                         : "Dieser Build hat keine iCloud-Berechtigung. Dafür muss die App über das Xcode-Projekt gebaut werden (siehe README).")
+                         ? tr("Umschalten verschiebt nichts: Jeder Schlüsselbund hat seine eigenen Tokens.")
+                         : tr("Dieser Build hat keine iCloud-Berechtigung. Dafür muss die App über das Xcode-Projekt gebaut werden (siehe README)."))
                         .font(.caption).foregroundStyle(.secondary)
                 }
             }
@@ -103,7 +106,7 @@ struct ICloudTab: View {
                         HStack {
                             if let problem { Text(problem).font(.caption).foregroundStyle(.red) }
                             Spacer()
-                            Button("\(selected.count) Token\(selected.count == 1 ? "" : "s") in den \(fromICloud ? "lokalen" : "iCloud-")Schlüsselbund verschieben", action: move)
+                            Button(tr(fromICloud ? "Auswahl (%d) in den lokalen Schlüsselbund verschieben" : "Auswahl (%d) in den iCloud-Schlüsselbund verschieben", selected.count), action: move)
                                 .disabled(selected.isEmpty)
                         }
                     }
@@ -148,7 +151,7 @@ struct SecurityTab: View {
                     LockToggle("Export sperren", key: "lockExport").padding(.top, 8)
                     Text("Exportieren verlangt Touch ID oder Passwort.")
                         .font(.caption).foregroundStyle(.secondary)
-                    Text("Die Sperre schützt die Anzeige in der App. Die Browser-Erweiterung bekommt Codes für passende Seiten weiterhin ohne Abfrage.")
+                    Text("Die Sperre gilt auch für die Browser-Erweiterung: Vor dem Ausfüllen eines Codes fragt der Mac nach Touch ID oder Passwort.")
                         .font(.caption).foregroundStyle(.secondary).padding(.top, 8)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -195,7 +198,7 @@ struct ShortcutRecorder: View {
 
     var body: some View {
         HStack {
-            Button(monitor != nil ? "Kürzel drücken …" : label.isEmpty ? "Kürzel aufnehmen" : label) {
+            Button(monitor != nil ? tr("Kürzel drücken …") : label.isEmpty ? tr("Kürzel aufnehmen") : label) {
                 if monitor == nil { start() } else { stop() }
             }
             if !label.isEmpty {
@@ -217,17 +220,17 @@ struct ShortcutRecorder: View {
             if event.keyCode == UInt16(kVK_Escape) { stop(); return nil }
             let flags = event.modifierFlags
             guard !flags.intersection([.command, .option, .control]).isEmpty else {
-                problem = "Mit ⌘, ⌥ oder ⌃ kombinieren."
+                problem = tr("Mit ⌘, ⌥ oder ⌃ kombinieren.")
                 return nil
             }
             let parts: [(NSEvent.ModifierFlags, Int, String)] = [(.control, controlKey, "⌃"), (.option, optionKey, "⌥"),
                                                                  (.shift, shiftKey, "⇧"), (.command, cmdKey, "⌘")]
             let held = parts.filter { flags.contains($0.0) }
-            let key = event.keyCode == UInt16(kVK_Space) ? "Leertaste" : (event.charactersIgnoringModifiers ?? "").uppercased()
+            let key = event.keyCode == UInt16(kVK_Space) ? tr("Leertaste") : (event.charactersIgnoringModifiers ?? "").uppercased()
             UserDefaults.standard.set(Int(event.keyCode), forKey: "hotKeyCode")
             UserDefaults.standard.set(held.reduce(0) { $0 | $1.1 }, forKey: "hotKeyMods")
-            label = held.map(\.2).joined() + (key.isEmpty ? "Taste \(event.keyCode)" : key)
-            problem = HotKey.apply() ? nil : "Dieses Kürzel ist schon vergeben."
+            label = held.map(\.2).joined() + (key.isEmpty ? tr("Taste %d", Int(event.keyCode)) : key)
+            problem = HotKey.apply() ? nil : tr("Dieses Kürzel ist schon vergeben.")
             stop()
             return nil
         }

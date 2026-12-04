@@ -33,7 +33,7 @@ struct TOTPassApp: App {
     }
 
     private func unlock() {
-        Auth.require("Codes anzeigen") { if $0 { unlocked = true } }
+        Auth.require(tr("Codes anzeigen")) { if $0 { unlocked = true } }
     }
 }
 
@@ -51,6 +51,7 @@ struct SettingsSheet: View {
                     Text("Verlangt Face ID, Touch ID oder den Gerätecode: beim Öffnen der App und vor dem Exportieren.")
                 }
                 Section("Import / Export") { BackupButtons() }
+                Section { LanguagePicker() }
             }
             .navigationTitle("Einstellungen")
             .navigationBarTitleDisplayMode(.inline)
@@ -160,7 +161,7 @@ struct TokenRow: View {
                 }
                 Spacer()
                 TimelineView(.periodic(from: .now, by: 1)) { context in
-                    Text(copied ? "Kopiert" : display(TOTP.code(secret: token.secret, at: context.date)))
+                    Text(copied ? tr("Kopiert") : display(TOTP.code(secret: token.secret, at: context.date)))
                         .font(.system(size: 24, weight: .light, design: .monospaced))
                 }
             }
@@ -171,7 +172,7 @@ struct TokenRow: View {
     }
 
     private func display(_ code: String?) -> String {
-        guard let code else { return "ungültig" }
+        guard let code else { return tr("ungültig") }
         return code.prefix(3) + " " + code.suffix(3)
     }
 
@@ -233,7 +234,7 @@ struct TokenForm: View {
                         .font(.body.monospaced())
                         Button { showSecret.toggle() } label: {
                             Image(systemName: showSecret ? "eye.slash" : "eye")
-                                .accessibilityLabel(showSecret ? "Secret verbergen" : "Secret anzeigen")
+                                .accessibilityLabel(showSecret ? tr("Secret verbergen") : tr("Secret anzeigen"))
                         }
                         .buttonStyle(.borderless)
                     }
@@ -254,7 +255,7 @@ struct TokenForm: View {
                     }
                 }
             }
-            .navigationTitle(original.isNew ? "Neues Token" : "Bearbeiten")
+            .navigationTitle(original.isNew ? tr("Neues Token") : tr("Bearbeiten"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Abbrechen") { dismiss() } }
@@ -273,8 +274,8 @@ struct TokenForm: View {
         token.secret = cleanSecret
         let trimmedNotes = notes.trimmingCharacters(in: .whitespacesAndNewlines)
         token.notes = trimmedNotes.isEmpty ? nil : trimmedNotes
-        guard !token.issuer.isEmpty || !token.account.isEmpty else { problem = "Issuer oder Account angeben."; return }
-        guard TOTP.code(secret: token.secret) != nil else { problem = "Secret ist kein gültiges Base32."; return }
+        guard !token.issuer.isEmpty || !token.account.isEmpty else { problem = tr("Issuer oder Account angeben."); return }
+        guard TOTP.code(secret: token.secret) != nil else { problem = tr("Secret ist kein gültiges Base32."); return }
         store.upsert(token, category: state.category)
         store.pruneEmptyCategories() // the category the token was moved out of may now be empty
         if let error = store.error { problem = error; return }

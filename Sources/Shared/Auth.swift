@@ -24,17 +24,17 @@ enum Auth {
 /// Switch for one of the lock settings. Changing it asks for authentication, otherwise
 /// anyone at the unlocked device could simply turn the lock off.
 struct LockToggle: View {
-    let title: String
+    let title: LocalizedStringKey
     @AppStorage private var isOn: Bool
 
-    init(_ title: String, key: String) {
+    init(_ title: LocalizedStringKey, key: String) {
         self.title = title
         _isOn = AppStorage(wrappedValue: false, key)
     }
 
     var body: some View {
         Toggle(title, isOn: Binding(get: { isOn }, set: { new in
-            Auth.require("die Sperre ändern") { if $0 { isOn = new } }
+            Auth.require(tr("die Sperre ändern")) { if $0 { isOn = new } }
         }))
     }
 }

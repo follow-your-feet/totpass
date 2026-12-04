@@ -49,7 +49,7 @@
     try {
       reply = await chrome.runtime.sendMessage({ type: "fill" });
     } catch (e) {
-      reply = { error: "Erweiterung nicht erreichbar – Seite neu laden." };
+      reply = { error: chrome.i18n.getMessage("extensionUnreachable") };
     }
     totpassFill(reply);
   }, true);

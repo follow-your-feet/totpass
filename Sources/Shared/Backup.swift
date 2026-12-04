@@ -9,9 +9,9 @@ enum Backup {
         case notABackup, passwordNeeded, wrongPassword
         var errorDescription: String? {
             switch self {
-            case .notABackup: "Datei ist kein TOTPass-Export."
-            case .passwordNeeded: "Die Datei ist verschlüsselt; Passwort nötig."
-            case .wrongPassword: "Falsches Passwort oder beschädigte Datei."
+            case .notABackup: tr("Datei ist kein TOTPass-Export.")
+            case .passwordNeeded: tr("Die Datei ist verschlüsselt; Passwort nötig.")
+            case .wrongPassword: tr("Falsches Passwort oder beschädigte Datei.")
             }
         }
     }

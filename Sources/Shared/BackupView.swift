@@ -87,15 +87,15 @@ struct BackupButtons: View {
     @ViewBuilder private var buttons: some View {
                 Menu("Exportieren") {
                     ForEach(ExportFormat.allCases) { choice in
-                        Button(choice.rawValue + " …") {
-                            Auth.gate("lockExport", "Tokens exportieren") { format = choice; askExport = true }
+                        Button(tr(choice.rawValue) + " …") {
+                            Auth.gate("lockExport", tr("Tokens exportieren")) { format = choice; askExport = true }
                         }
                     }
                 }
                 .fixedSize()
                 .disabled(store.categories.allSatisfy(\.tokens.isEmpty))
                 // The file dialogs sit on separate views: SwiftUI shows only one of two on the same view.
-                .alert(format == .totpass ? "Passwort für die Exportdatei" : "Unverschlüsselt exportieren?", isPresented: $askExport) {
+                .alert(format == .totpass ? tr("Passwort für die Exportdatei") : tr("Unverschlüsselt exportieren?"), isPresented: $askExport) {
                     if format == .totpass {
                         SecureField("Passwort", text: $password)
                         SecureField("Passwort wiederholen", text: $repeated)
@@ -104,14 +104,14 @@ struct BackupButtons: View {
                     Button("Abbrechen", role: .cancel) { password = ""; repeated = "" }
                 } message: {
                     Text(format == .totpass
-                         ? "Ohne Passwort enthält die Datei alle Secrets im Klartext. Ein vergessenes Passwort lässt sich nicht zurücksetzen."
-                         : "Dieses Format kennt keine Verschlüsselung: Wer die Dateien bekommt, kann alle Codes erzeugen. Kategorien und Notizen gehen nicht mit.")
+                         ? tr("Ohne Passwort enthält die Datei alle Secrets im Klartext. Ein vergessenes Passwort lässt sich nicht zurücksetzen.")
+                         : tr("Dieses Format kennt keine Verschlüsselung: Wer die Dateien bekommt, kann alle Codes erzeugen. Kategorien und Notizen gehen nicht mit."))
                 }
                 .fileExporter(isPresented: $exporting, document: document, contentType: format.contentType,
                               defaultFilename: format.filename) { outcome in
                     document = nil
                     switch outcome {
-                    case .success: result = "Exportiert."
+                    case .success: result = tr("Exportiert.")
                     case .failure(let error): result = error.localizedDescription
                     }
                 }
@@ -156,7 +156,7 @@ struct BackupButtons: View {
 
     private func export() {
         defer { password = ""; repeated = "" }
-        guard password == repeated else { result = "Die Passwörter stimmen nicht überein; nichts exportiert."; return }
+        guard password == repeated else { result = tr("Die Passwörter stimmen nicht überein; nichts exportiert."); return }
         report {
             document = ExportDocument(try format.wrapper(store.categories, password: password))
             // The alert has to be gone before the file dialog can come up.

@@ -1,4 +1,5 @@
 import Foundation
+import LocalAuthentication
 
 /// Browser native-messaging host. The browser launches this same binary and talks
 /// length-prefixed JSON over stdio — no network port, no socket.
@@ -28,14 +29,39 @@ enum NativeHost {
         if length > 0, length < 65_536,
            let message = try? JSONSerialization.jsonObject(with: stdin.readData(ofLength: length)) as? [String: Any],
            let url = message["url"] as? String {
-            do { response = reply(forURL: url, categories: try Keychain.load()) }
-            catch { response = ["error": error.localizedDescription] }
+            do {
+                let answer = reply(forURL: url, categories: try Keychain.load())
+                let count = (answer["matches"] as? [Any])?.count ?? 0
+                if message["check"] as? Bool == true {
+                    response = ["has": count > 0] // only yes or no: needs no unlocking
+                } else if count > 0, !unlocked() {
+                    response = ["error": tr("TOTPass ist gesperrt.")]
+                } else {
+                    response = answer
+                }
+            } catch { response = ["error": error.localizedDescription] }
         } else {
-            response = ["error": "Ungültige Anfrage"]
+            response = ["error": tr("Ungültige Anfrage")]
         }
         let body = try! JSONSerialization.data(withJSONObject: response)
         var size = UInt32(body.count)
         FileHandle.standardOutput.write(Data(bytes: &size, count: 4) + body)
+    }
+
+    /// With "TOTPass sperren" on, handing out a code needs Touch ID or the password, like opening the bubble.
+    /// Blocks until the system dialog is answered.
+    private static func unlocked() -> Bool {
+        guard UserDefaults.standard.bool(forKey: "lockApp") else { return true }
+        let context = LAContext()
+        guard context.canEvaluatePolicy(.deviceOwnerAuthentication, error: nil) else { return true }
+        let done = DispatchSemaphore(value: 0)
+        var ok = false
+        context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: tr("einen Code im Browser ausfüllen")) { success, _ in
+            ok = success
+            done.signal()
+        }
+        done.wait()
+        return ok
     }
 
     /// Registers this binary as native-messaging host for Chrome and Firefox (per user, no admin rights).

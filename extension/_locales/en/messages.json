@@ -1,0 +1,29 @@
+{
+  "description": {
+    "message": "Fills one-time codes from the TOTPass macOS menu bar app into login forms with one click."
+  },
+  "fill": {
+    "message": "Fill in OTP (TOTPass)"
+  },
+  "command": {
+    "message": "Fill the OTP into the focused field"
+  },
+  "appUnreachable": {
+    "message": "App not reachable – start TOTPass once."
+  },
+  "extensionUnreachable": {
+    "message": "Extension not reachable – reload the page."
+  },
+  "noToken": {
+    "message": "No token for this site. In the app, enter the site's URL for the token."
+  },
+  "clickField": {
+    "message": "Click into the OTP field first."
+  },
+  "whichAccount": {
+    "message": "TOTPass – which account?"
+  },
+  "cancel": {
+    "message": "Cancel"
+  }
+}
