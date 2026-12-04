@@ -196,7 +196,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         HotKey.action = { [weak self] in self?.togglePopover() }
         HotKey.apply()
         if CommandLine.arguments.contains("--tabtest") { runTabTest() }
-        if CommandLine.arguments.contains("--show") { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.togglePopover() } }
+        // `TOTPass --show`: opens the bubble and reports whether it sits centred under the icon.
+        if CommandLine.arguments.contains("--show") {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.togglePopover() }
+            for delay in [0.6, 1.5, 3.0] {
+                DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [self] in
+                    guard let icon = statusItem.button?.window?.frame, let bubble = popover.contentViewController?.view.window?.frame else { return }
+                    print("show t=\(delay): icon midX \(icon.midX), bubble midX \(bubble.midX), bubble \(bubble), screen \(statusItem.button?.window?.screen?.frame ?? .zero)")
+                    fflush(stdout)
+                }
+            }
+        }
     }
 
     @objc private func statusItemClicked() {
@@ -371,7 +381,9 @@ struct BubbleView: View {
                 TokenGrid()
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { gridHeight = $0 }
             }
-            .frame(height: min(max(gridHeight, 20), screen.height - 80))
+            // ponytail: fixed reserve for bar, labels, padding and the popover arrow. If the bubble does not
+            // fit below the icon, macOS opens it beside the icon instead of centred under it.
+            .frame(height: min(max(gridHeight, 20), screen.height - 150))
         }
         .padding(14)
         .frame(width: width)
