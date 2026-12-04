@@ -382,7 +382,8 @@ struct BubbleView: View {
     @AppStorage("width") private var storedWidth = 0.0 // 0 = derive from column count
     @AppStorage("showKeychain") private var showKeychain = false
     @State private var gridHeight: CGFloat = 20
-    @State private var resizeStart: (mouseX: CGFloat, width: CGFloat)?
+    @AppStorage("height") private var storedHeight = 0.0 // of the token area; 0 = as tall as the tokens
+    @State private var resizeStart: (mouse: CGPoint, width: CGFloat, height: CGFloat)?
 
     @EnvironmentObject private var bubbleScreen: BubbleScreen
     private var screen: CGSize { bubbleScreen.size }
@@ -421,32 +422,58 @@ struct BubbleView: View {
                     .padding(.horizontal, 14) // inside the scroll view, so the scroll bar sits at the very edge
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { gridHeight = $0 }
             }
-            // ponytail: fixed reserve for bar, labels, padding and the popover arrow. If the bubble does not
-            // fit below the icon, macOS opens it beside the icon instead of centred under it.
-            .frame(height: min(max(gridHeight, 20), screen.height - 150))
+            .frame(height: scrollHeight)
         }
         .padding(.vertical, 14)
         .frame(width: width)
-        .overlay(alignment: .leading) { resizeEdge(-1) }
-        .overlay(alignment: .trailing) { resizeEdge(1) }
+        .overlay(alignment: .leading) { resizeHandle(x: -1, y: false) }
+        .overlay(alignment: .trailing) { resizeHandle(x: 1, y: false) }
+        .overlay(alignment: .bottom) { resizeHandle(x: 0, y: true) }
+        .overlay(alignment: .bottomLeading) { resizeHandle(x: -1, y: true) }
+        .overlay(alignment: .bottomTrailing) { resizeHandle(x: 1, y: true) }
     }
 
-    /// Invisible strip along the left (`side` -1) or right (1) edge: drag it like a window edge to change
-    /// the width. The popover stays centred under the icon and grows to both sides, hence the factor 2
-    /// that keeps the edge under the pointer.
-    private func resizeEdge(_ side: CGFloat) -> some View {
-        Color.clear
-            .frame(width: 5)
+    // ponytail: fixed reserve for bar, labels, padding and the popover arrow. If the bubble does not
+    // fit below the icon, macOS opens it beside the icon instead of centred under it.
+    private var maxScrollHeight: CGFloat { screen.height - 150 }
+    /// Never taller than the tokens, the height the user dragged, or the display the bubble opens on.
+    /// The display is measured on every opening, so a size set on a large monitor shrinks on a small one.
+    private var scrollHeight: CGFloat {
+        min(max(gridHeight, 20), storedHeight > 0 ? max(storedHeight, 80) : .infinity, maxScrollHeight)
+    }
+
+    /// Invisible strip along an edge or square in a bottom corner: drag it like a window edge.
+    /// `x`: -1 left, 1 right, 0 neither; `y`: the bottom edge takes part.
+    /// The popover stays centred under the icon and grows to both sides, hence the factor 2 for the width.
+    private func resizeHandle(x: CGFloat, y: Bool) -> some View {
+        let corner = x != 0 && y
+        return Color.clear
+            .frame(width: x == 0 ? nil : corner ? 12 : 5, height: y ? (corner ? 12 : 5) : nil)
             .contentShape(Rectangle())
-            .onHover { inside in if inside { NSCursor.resizeLeftRight.push() } else { NSCursor.pop() } }
+            .onHover { inside in if inside { resizeCursor(x: x, y: y).push() } else { NSCursor.pop() } }
             .gesture(DragGesture(minimumDistance: 1)
                 .onChanged { _ in
-                    let mouseX = NSEvent.mouseLocation.x // screen coordinates: stable while the window moves
-                    let start = resizeStart ?? (mouseX, width)
+                    let mouse = NSEvent.mouseLocation // screen coordinates: stable while the window moves
+                    let start = resizeStart ?? (mouse, width, scrollHeight)
                     resizeStart = start
-                    storedWidth = min(max(start.width + (mouseX - start.mouseX) * 2 * side, 360), screen.width - 20)
+                    if x != 0 { storedWidth = min(max(start.width + (mouse.x - start.mouse.x) * 2 * x, 360), screen.width - 20) }
+                    if y { storedHeight = min(max(start.height + start.mouse.y - mouse.y, 80), maxScrollHeight) }
                 }
-                .onEnded { _ in resizeStart = nil })
+                .onEnded { _ in
+                    resizeStart = nil
+                    // Dragged past the last token: back to "as tall as the tokens", so new tokens show without scrolling.
+                    if storedHeight >= gridHeight { storedHeight = 0 }
+                })
+    }
+
+    /// The cursors windows use on their edges. Before macOS 15 there is no public diagonal one.
+    private func resizeCursor(x: CGFloat, y: Bool) -> NSCursor {
+        if #available(macOS 15, *) {
+            let position: NSCursor.FrameResizePosition =
+                y ? (x < 0 ? .bottomLeft : x > 0 ? .bottomRight : .bottom) : (x < 0 ? .left : .right)
+            return .frameResize(position: position, directions: .all)
+        }
+        return x != 0 ? .resizeLeftRight : .resizeUpDown
     }
 }
 
