@@ -268,6 +268,8 @@ enum HotKey {
         if let ref { UnregisterEventHotKey(ref) }
         ref = nil
         let defaults = UserDefaults.standard
+        // Out of the box: ⌥⇧⌘O. Removing the shortcut stores an empty label, which wins over this default.
+        defaults.register(defaults: ["hotKeyLabel": "⌥⇧⌘O", "hotKeyCode": kVK_ANSI_O, "hotKeyMods": optionKey | shiftKey | cmdKey])
         guard defaults.string(forKey: "hotKeyLabel")?.isEmpty == false else { return true }
         if !installed {
             installed = true
