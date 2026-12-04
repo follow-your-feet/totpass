@@ -162,7 +162,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        statusItem.button?.image = NSImage(systemSymbolName: "key.fill", accessibilityDescription: "TOTPass")
+        // Same key as the app icon, without background (tools/make-icons.swift). SF Symbol if the file is missing.
+        let icon = NSImage(named: "MenuIcon") ?? NSImage(systemSymbolName: "key.fill", accessibilityDescription: "TOTPass")
+        icon?.isTemplate = true
+        statusItem.button?.image = icon
         statusItem.button?.target = self
         statusItem.button?.action = #selector(statusItemClicked)
         statusItem.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])

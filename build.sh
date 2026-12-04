@@ -7,7 +7,7 @@ swift build -c release
 APP=build/TOTPass.app
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp Resources/mac/AppIcon.icns "$APP/Contents/Resources/"
+cp Resources/mac/AppIcon.icns Resources/mac/MenuIcon*.png "$APP/Contents/Resources/"
 cp .build/release/TOTPass "$APP/Contents/MacOS/TOTPass"
 cat > "$APP/Contents/Info.plist" <<'EOF'
 <?xml version="1.0" encoding="UTF-8"?>
