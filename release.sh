@@ -52,7 +52,7 @@ fi
 
 # Developer ID: the export above sent the app to Apple's notary service. Wait for it, then take the stapled app.
 echo "Waiting for notarization…"
-for _ in $(seq 60); do
+for _ in $(seq 360); do # up to 3 hours: the first submissions of a new team can take that long
     if xcodebuild -exportNotarizedApp -archivePath "$archive" -exportPath "$OUT/github" >/dev/null 2>&1; then break; fi
     sleep 30
 done
