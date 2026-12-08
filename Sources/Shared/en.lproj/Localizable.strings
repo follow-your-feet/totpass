@@ -155,3 +155,6 @@
 "Suchen" = "Search";
 "Suche löschen" = "Clear search";
 "Dieses Gerät kann keine QR-Codes scannen." = "This device can't scan QR codes.";
+"Darstellung" = "Appearance";
+"Hell" = "Light";
+"Dunkel" = "Dark";

@@ -27,6 +27,7 @@ struct TOTPassApp: App {
     @StateObject private var store = demoStore ?? Store()
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage("lockApp") private var lockApp = false
+    @AppStorage("appearance") private var appearance = 0 // UIUserInterfaceStyle: 0 system, 1 light, 2 dark
     @State private var unlocked = false
 
     var body: some Scene {
@@ -41,6 +42,12 @@ struct TOTPassApp: App {
                         }
                     }
                 }
+        }
+        // On the window rather than .preferredColorScheme, which does not reliably switch back to "System".
+        .onChange(of: appearance, initial: true) { _, style in
+            for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
+                scene.windows.forEach { $0.overrideUserInterfaceStyle = UIUserInterfaceStyle(rawValue: style) ?? .unspecified }
+            }
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
             switch phase {
@@ -61,6 +68,7 @@ struct TOTPassApp: App {
 /// Sheet behind the gear: lock and backup.
 struct SettingsSheet: View {
     @Environment(\.dismiss) private var dismiss
+    @AppStorage("appearance") private var appearance = 0
 
     var body: some View {
         NavigationStack {
@@ -72,7 +80,14 @@ struct SettingsSheet: View {
                     Text("Verlangt Face ID, Touch ID oder den Gerätecode: beim Öffnen der App und vor dem Exportieren.")
                 }
                 Section("Import / Export") { BackupButtons() }
-                Section { LanguagePicker() }
+                Section {
+                    LanguagePicker()
+                    Picker("Darstellung", selection: $appearance) {
+                        Text("System").tag(0)
+                        Text("Hell").tag(1)
+                        Text("Dunkel").tag(2)
+                    }
+                }
                 Section {
                     LabeledContent("Version") { Text(verbatim: About.version) }
                     Link("Quellcode auf GitHub", destination: About.source)
@@ -146,7 +161,7 @@ struct TokenList: View {
                     ContentUnavailableView.search(text: query)
                 }
             }
-            .scrollDismissesKeyboard(.immediately)
+            .scrollDismissesKeyboard(.interactively) // the search bar rides down with the keyboard instead of jumping
             .safeAreaInset(edge: .bottom) { SearchBar(query: $query) { scanning = true } }
             .safeAreaInset(edge: .top, spacing: 0) {
                 ProgressBar().padding(.horizontal).padding(.vertical, 8).background(.bar)
