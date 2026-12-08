@@ -66,7 +66,7 @@ Der Quellcode ist öffentlich unter der MIT-Lizenz. App und Add-on gibt es auf D
 - License: MIT
 - Homepage / support site: https://github.com/follow-your-feet/totpass
 - Support: https://github.com/follow-your-feet/totpass/issues
-- Privacy policy: none needed, no data is collected (Chrome asks for a URL only if data is handled)
+- Privacy policy: https://www.follow-your-feet.com/totpass-privacy.html
 - Firefox for Android: no (the companion app is macOS only)
 
 ## Notes for reviewers (Firefox and Chrome)

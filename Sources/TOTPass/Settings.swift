@@ -45,6 +45,20 @@ struct GeneralTab: View {
     }
 }
 
+/// "Über" tab: version, source code, privacy policy.
+struct AboutTab: View {
+    var body: some View {
+        Form {
+            LabeledContent("Version:") { Text(verbatim: About.version).textSelection(.enabled) }
+            LabeledContent("Quellcode:") { Link(destination: About.source) { Text(verbatim: "github.com/follow-your-feet/totpass") } }
+            LabeledContent("Datenschutz:") { Link("Datenschutzerklärung", destination: About.privacy) }
+            Divider().padding(.vertical, 6)
+            Text(verbatim: About.copyright).font(.caption).foregroundStyle(.secondary)
+        }
+        .settingsPage()
+    }
+}
+
 /// "Ansicht" tab: how the bubble looks.
 struct ViewTab: View {
     @AppStorage("columns") private var columns = 3

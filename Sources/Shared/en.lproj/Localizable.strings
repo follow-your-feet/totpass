@@ -146,3 +146,9 @@
 "Kein Kamerazugriff" = "No camera access";
 "Erlaube TOTPass in den Einstellungen den Zugriff auf die Kamera, um QR-Codes zu scannen." = "To scan QR codes, allow TOTPass to use the camera in Settings.";
 "Einstellungen öffnen" = "Open Settings";
+"Über" = "About";
+"Über TOTPass" = "About TOTPass";
+"Quellcode:" = "Source code:";
+"Quellcode auf GitHub" = "Source code on GitHub";
+"Datenschutz:" = "Privacy:";
+"Datenschutzerklärung" = "Privacy policy";

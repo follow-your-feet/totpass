@@ -1,0 +1,3 @@
+/* Texte, die iOS bei der Frage nach Face ID und Kamera zeigt. */
+"NSFaceIDUsageDescription" = "TOTPass entsperrt damit die Anzeige der Codes.";
+"NSCameraUsageDescription" = "TOTPass liest damit QR-Codes neuer Tokens.";

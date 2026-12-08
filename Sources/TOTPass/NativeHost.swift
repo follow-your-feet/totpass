@@ -20,7 +20,8 @@ struct ExtensionLink: Codable, Identifiable, Equatable {
 /// length-prefixed JSON over stdio — no network port, no socket.
 enum NativeHost {
     static let name = "com.totpass.host"
-    static let chromeExtensionID = "kdpmofabflifkpcglhkpehbflhfanimo" // derived from "key" in extension/manifest.json
+    /// Unpacked development copy (ID derived from "key" in extension/manifest.json); add the Chrome Web Store ID once known.
+    static let chromeExtensionIDs = ["kdpmofabflifkpcglhkpehbflhfanimo"]
     static let firefoxExtensionID = "totpass@follow-your-feet.com"
 
     /// Browsers pass the calling extension's origin (Chrome) or ID (Firefox) as an argument.
@@ -104,17 +105,21 @@ enum NativeHost {
     /// Registers this binary as native-messaging host for Chrome and Firefox (per user, no admin rights).
     static func installManifests() {
         guard let exe = Bundle.main.executablePath else { return }
-        let support = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support")
-        let targets: [(browserDir: String, key: String, value: String)] = [
-            ("Google/Chrome", "allowed_origins", "chrome-extension://\(chromeExtensionID)/"),
-            ("Mozilla", "allowed_extensions", firefoxExtensionID),
+        // In the App Store sandbox the home folder is the app's container; the browsers read the real one.
+        let home = getpwuid(getuid()).map { String(cString: $0.pointee.pw_dir) } ?? NSHomeDirectory()
+        let support = URL(fileURLWithPath: home).appendingPathComponent("Library/Application Support")
+        let targets: [(browserDir: String, bundleID: String, key: String, values: [String])] = [
+            ("Google/Chrome", "com.google.Chrome", "allowed_origins", chromeExtensionIDs.map { "chrome-extension://\($0)/" }),
+            ("Mozilla", "org.mozilla.firefox", "allowed_extensions", [firefoxExtensionID]),
         ]
         for t in targets {
             let browser = support.appendingPathComponent(t.browserDir)
-            guard FileManager.default.fileExists(atPath: browser.path) else { continue } // browser not installed
+            // The sandbox may hide the browser's folder, so also ask Launch Services whether it is installed.
+            guard FileManager.default.fileExists(atPath: browser.path)
+                    || NSWorkspace.shared.urlForApplication(withBundleIdentifier: t.bundleID) != nil else { continue }
             let dir = browser.appendingPathComponent("NativeMessagingHosts")
             let manifest: [String: Any] = [
-                "name": name, "description": "TOTPass", "path": exe, "type": "stdio", t.key: [t.value],
+                "name": name, "description": "TOTPass", "path": exe, "type": "stdio", t.key: t.values,
             ]
             try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
             try? JSONSerialization.data(withJSONObject: manifest, options: [.prettyPrinted, .withoutEscapingSlashes])

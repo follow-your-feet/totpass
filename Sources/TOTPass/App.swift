@@ -252,7 +252,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     /// Labels of the window's tabs, in order.
-    private var tabTitles: [String] { [tr("Allgemein"), tr("Ansicht"), "iCloud", tr("Sicherheit"), "Tokens"] }
+    private var tabTitles: [String] { [tr("Allgemein"), tr("Ansicht"), "iCloud", tr("Sicherheit"), "Tokens", tr("Über")] }
 
     @objc private func statusItemClicked() {
         let event = NSApp.currentEvent
@@ -355,6 +355,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 ("icloud", AnyView(ICloudTab().environmentObject(store))),
                 ("lock", AnyView(SecurityTab())),
                 ("key", AnyView(TokensTab().environmentObject(store).environmentObject(manager))),
+                ("info.circle", AnyView(AboutTab())),
             ]
             for ((symbol, view), title) in zip(pages, tabTitles) {
                 let host = NSHostingController(rootView: view.followsLanguage(rebuild: true))

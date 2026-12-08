@@ -54,6 +54,11 @@ struct SettingsSheet: View {
                 }
                 Section("Import / Export") { BackupButtons() }
                 Section { LanguagePicker() }
+                Section {
+                    LabeledContent("Version") { Text(verbatim: About.version) }
+                    Link("Quellcode auf GitHub", destination: About.source)
+                    Link("Datenschutzerklärung", destination: About.privacy)
+                } header: { Text("Über TOTPass") } footer: { Text(verbatim: About.copyright) }
             }
             .navigationTitle("Einstellungen")
             .navigationBarTitleDisplayMode(.inline)

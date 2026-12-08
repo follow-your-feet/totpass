@@ -13,7 +13,24 @@ and an iPhone app that shows the same tokens through iCloud Keychain.
 - Optional global shortcut that opens the bubble.
 - Secrets are stored in the keychain, never in a file: locally, or in iCloud Keychain to share them with the iPhone app.
 
-Requires macOS 13 or later; the iPhone app requires iOS 17 or later. The interface is in German.
+Requires macOS 13 or later; the iPhone app requires iOS 17 or later. The interface is in English and German.
+
+## Download
+
+- **Mac:** signed and notarized app on the [releases page](https://github.com/follow-your-feet/totpass/releases).
+  Unzip, move `TOTPass.app` to Applications, open it.
+- **Firefox:** [addons.mozilla.org/firefox/addon/totpass](https://addons.mozilla.org/firefox/addon/totpass/)
+- **Chrome:** Chrome Web Store (coming soon)
+
+Privacy policy: [follow-your-feet.com/totpass-privacy.html](https://www.follow-your-feet.com/totpass-privacy.html).
+TOTPass collects no data.
+
+## Release
+
+`./release.sh github` builds the Mac app with Developer ID, has Apple notarize it and leaves
+`build/release/TOTPass-<version>.zip` for a GitHub release. `./release.sh appstore` (Mac, sandboxed with
+`TOTPass-AppStore.entitlements`) and `./release.sh ios` upload to App Store Connect. All three sign with the
+team of Follow Your Feet OÜ through the Apple account signed in to Xcode.
 
 ## Layout
 
