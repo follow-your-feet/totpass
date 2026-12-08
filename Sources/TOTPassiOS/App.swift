@@ -3,9 +3,28 @@ import UniformTypeIdentifiers
 import VisionKit
 import AVFoundation
 
+#if targetEnvironment(simulator)
+// ponytail: App Store screenshots only. `-demo` shows made-up tokens in memory; never compiled for a device.
+private let english = Language.shared.code == "en"
+private let demoStore: Store? = CommandLine.arguments.contains("-demo") ? Store.forTesting([
+    Category(name: english ? "Work" : "Arbeit", tokens: [
+        Token(issuer: "GitHub", account: "anna@example.com", secret: "543ENDUT2XIVPJ6MOCDPGURMJRS7JGFG"),
+        Token(issuer: "Amazon AWS", account: "anna.admin", secret: "CJI4UVGHBEVYAQIJCPYHHYZDFLWX6GDO"),
+        Token(issuer: "Slack", account: "anna@example.com", secret: "PGJ6VI7RYJQHZJO35NX55265D5CEO4OM"),
+    ]),
+    Category(name: english ? "Personal" : "Privat", tokens: [
+        Token(issuer: "PayPal", account: "anna@example.org", secret: "PPAJQV7B4KY3E7PXLTET3WFNZFUVNUZV"),
+        Token(issuer: "Google", account: "anna@example.org", secret: "4M4HXNSLC2KQQ5XDTTTKRQTLPYMWN5JQ"),
+        Token(issuer: "Discord", account: "anna", secret: "IHUUGWBUQW66J4G5S3VGJISWFCBRT2TD"),
+    ]),
+]) : nil
+#else
+private let demoStore: Store? = nil
+#endif
+
 @main
 struct TOTPassApp: App {
-    @StateObject private var store = Store()
+    @StateObject private var store = demoStore ?? Store()
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage("lockApp") private var lockApp = false
     @State private var unlocked = false
