@@ -32,8 +32,6 @@
 "%d nicht unterstützt: " = "%d not supported: ";
 "Sprache" = "Language";
 "Sprache:" = "Language:";
-"Wirkt nach dem Neustart von TOTPass." = "Applies once you restart TOTPass.";
-"Jetzt neu starten" = "Restart now";
 "Start:" = "Startup:";
 "TOTPass beim Anmelden starten" = "Start TOTPass at login";
 "Blase:" = "Bubble:";
@@ -143,3 +141,8 @@
 "Fortschrittsbalken anzeigen" = "Show progress bar";
 "Einstellungen-Symbol anzeigen" = "Show settings icon";
 "Standardkürzel wiederherstellen" = "Restore the default shortcut";
+"QR-Code scannen" = "Scan QR code";
+"Dieser Code wird nicht unterstützt (nur SHA-1, 6 Ziffern, 30 Sekunden)." = "This code isn't supported (TOTPass only does SHA-1, 6 digits, 30 seconds).";
+"Kein Kamerazugriff" = "No camera access";
+"Erlaube TOTPass in den Einstellungen den Zugriff auf die Kamera, um QR-Codes zu scannen." = "To scan QR codes, allow TOTPass to use the camera in Settings.";
+"Einstellungen öffnen" = "Open Settings";

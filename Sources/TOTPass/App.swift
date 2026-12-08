@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -168,6 +169,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private let tabs = NSTabViewController()
     private var statusItem: NSStatusItem!
     private var window: NSWindow?
+    private var languageChange: AnyCancellable?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
@@ -192,17 +194,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let editItem = NSMenuItem()
         editItem.submenu = edit
         // The first menu is the application menu; it is only visible with the Dock icon turned on.
-        let app = NSMenu()
-        app.addItem(withTitle: tr("Einstellungen …"), action: #selector(showSettings), keyEquivalent: ",").target = self
-        app.addItem(.separator())
-        app.addItem(withTitle: tr("TOTPass beenden"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         let appItem = NSMenuItem()
-        appItem.submenu = app
+        appItem.submenu = appMenu()
         NSApp.mainMenu = NSMenu()
         NSApp.mainMenu?.addItem(appItem)
         NSApp.mainMenu?.addItem(editItem)
+        // SwiftUI follows a language switch by itself (`followsLanguage`); AppKit texts are set again here.
+        languageChange = Language.shared.$code.dropFirst().receive(on: DispatchQueue.main).sink { [weak self] _ in
+            guard let self else { return }
+            appItem.submenu = appMenu()
+            for (item, title) in zip(tabs.tabViewItems, tabTitles) {
+                item.label = title
+                item.image?.accessibilityDescription = title
+            }
+        }
 
-        let host = NSHostingController(rootView: BubbleView().environmentObject(store).environmentObject(bubbleScreen))
+        let host = NSHostingController(rootView: BubbleView().environmentObject(store).environmentObject(bubbleScreen)
+            .followsLanguage(rebuild: true))
         host.sizingOptions = .preferredContentSize // popover follows the SwiftUI content size
         popover.contentViewController = host
         popover.behavior = .transient
@@ -234,6 +242,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     /// Closing the window never quits; that takes the menu or a right click on the Dock icon.
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+
+    private func appMenu() -> NSMenu {
+        let app = NSMenu()
+        app.addItem(withTitle: tr("Einstellungen …"), action: #selector(showSettings), keyEquivalent: ",").target = self
+        app.addItem(.separator())
+        app.addItem(withTitle: tr("TOTPass beenden"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        return app
+    }
+
+    /// Labels of the window's tabs, in order.
+    private var tabTitles: [String] { [tr("Allgemein"), tr("Ansicht"), "iCloud", tr("Sicherheit"), "Tokens"] }
 
     @objc private func statusItemClicked() {
         let event = NSApp.currentEvent
@@ -330,15 +349,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         store.reload()
         if window == nil {
             tabs.tabStyle = .toolbar // icon tabs in the title bar, like a classic preferences window
-            let pages: [(String, String, AnyView)] = [
-                (tr("Allgemein"), "gearshape", AnyView(GeneralTab().environmentObject(store))),
-                (tr("Ansicht"), "rectangle.grid.2x2", AnyView(ViewTab())),
-                ("iCloud", "icloud", AnyView(ICloudTab().environmentObject(store))),
-                (tr("Sicherheit"), "lock", AnyView(SecurityTab())),
-                ("Tokens", "key", AnyView(TokensTab().environmentObject(store).environmentObject(manager))),
+            let pages: [(String, AnyView)] = [
+                ("gearshape", AnyView(GeneralTab().environmentObject(store))),
+                ("rectangle.grid.2x2", AnyView(ViewTab())),
+                ("icloud", AnyView(ICloudTab().environmentObject(store))),
+                ("lock", AnyView(SecurityTab())),
+                ("key", AnyView(TokensTab().environmentObject(store).environmentObject(manager))),
             ]
-            for (title, symbol, view) in pages {
-                let host = NSHostingController(rootView: view)
+            for ((symbol, view), title) in zip(pages, tabTitles) {
+                let host = NSHostingController(rootView: view.followsLanguage(rebuild: true))
                 host.sizingOptions = []
                 host.title = "TOTPass" // the tab controller copies this into the title bar
                 let item = NSTabViewItem(viewController: host)

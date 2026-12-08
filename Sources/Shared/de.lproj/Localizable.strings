@@ -12,7 +12,6 @@
 "Keine Tokens gefunden (erwartet: JSON-Export oder Bild mit QR-Code)." = "Darin waren keine Tokens zu finden. Es klappt mit einem JSON-Export oder einem Bild mit QR-Code.";
 " — Tokens nicht geladen, Speichern gesperrt." = " – Deine Tokens konnten nicht geladen werden. Damit nichts überschrieben wird, speichert TOTPass im Moment nichts.";
 "Die verschobenen Tokens ließen sich nicht zurücklesen; im Quell-Schlüsselbund wurde nichts gelöscht." = "Die verschobenen Tokens ließen sich am Ziel nicht wieder lesen. Zur Sicherheit wurde am alten Ort nichts gelöscht.";
-"Wirkt nach dem Neustart von TOTPass." = "Gilt, sobald du TOTPass neu startest.";
 "**iCloud:** Tokens werden über den iCloud-Schlüsselbund mit deinen Geräten abgeglichen." = "**iCloud:** Deine Tokens liegen im iCloud-Schlüsselbund und sind auf all deinen Geräten da.";
 "**Lokal:** Tokens bleiben auf diesem Mac." = "**Lokal:** Deine Tokens bleiben nur auf diesem Mac.";
 "Umschalten verschiebt nichts: Jeder Schlüsselbund hat seine eigenen Tokens." = "Umschalten verschiebt nichts – jeder Schlüsselbund hat seine eigenen Tokens. Zum Umziehen nimm „Tokens verschieben“ weiter unten.";

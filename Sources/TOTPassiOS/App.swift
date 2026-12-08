@@ -1,5 +1,7 @@
 import SwiftUI
 import UniformTypeIdentifiers
+import VisionKit
+import AVFoundation
 
 @main
 struct TOTPassApp: App {
@@ -10,7 +12,7 @@ struct TOTPassApp: App {
 
     var body: some Scene {
         WindowGroup {
-            TokenList().environmentObject(store)
+            TokenList().environmentObject(store).followsLanguage()
                 .overlay {
                     if lockApp && !unlocked {
                         // Opaque, so the app switcher shows no codes either.
@@ -55,8 +57,9 @@ struct SettingsSheet: View {
             }
             .navigationTitle("Einstellungen")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Fertig") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .confirmationAction) { ConfirmButton("Fertig") { dismiss() } } }
         }
+        .followsLanguage(rebuild: true) // the language is switched in here; alerts use tr()
     }
 }
 
@@ -195,6 +198,7 @@ struct TokenForm: View {
     @State private var notes: String
     @State private var showSecret: Bool
     @State private var problem: String?
+    @State private var scanning = false
 
     init(original: FormState) {
         self.original = original
@@ -206,6 +210,11 @@ struct TokenForm: View {
     var body: some View {
         NavigationStack {
             Form {
+                if original.isNew, DataScannerViewController.isSupported {
+                    Section {
+                        Button("QR-Code scannen", systemImage: "qrcode.viewfinder") { scanning = true }
+                    }
+                }
                 Section("Kategorie") {
                     HStack {
                         TextField("leer = \(Store.unsorted)", text: $state.category)
@@ -258,10 +267,25 @@ struct TokenForm: View {
             .navigationTitle(original.isNew ? tr("Neues Token") : tr("Bearbeiten"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Abbrechen") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) { Button("Speichern", action: save) }
+                ToolbarItem(placement: .cancellationAction) { CancelButton() }
+                ToolbarItem(placement: .confirmationAction) { ConfirmButton("Speichern", action: save) }
             }
+            .sheet(isPresented: $scanning) { ScannerSheet(found: fill) }
         }
+    }
+
+    /// Takes issuer, account and secret from a scanned otpauth:// code (or a one-token Google transfer code).
+    private func fill(_ payload: String) {
+        guard let found = Formats.otpauth(payload) ?? Formats.migration(payload) else { return }
+        scanning = false
+        guard let token = found.tokens.first else {
+            problem = tr("Dieser Code wird nicht unterstützt (nur SHA-1, 6 Ziffern, 30 Sekunden).")
+            return
+        }
+        state.token.issuer = token.issuer
+        state.token.account = token.account
+        state.token.secret = token.secret
+        problem = nil
     }
 
     private var cleanSecret: String { state.token.secret.filter { !$0.isWhitespace && $0 != "-" }.uppercased() }
@@ -280,5 +304,98 @@ struct TokenForm: View {
         store.pruneEmptyCategories() // the category the token was moved out of may now be empty
         if let error = store.error { problem = error; return }
         dismiss()
+    }
+}
+
+// MARK: Top bar buttons: icons, not words (see DESIGN.md)
+
+/// Closes the sheet without saving. The title stays as the accessibility label.
+struct CancelButton: View {
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        Button("Abbrechen", systemImage: "xmark") { dismiss() }
+    }
+}
+
+/// Checkmark that confirms the sheet; tinted Liquid Glass from iOS 26 on.
+struct ConfirmButton: View {
+    let title: LocalizedStringKey
+    let action: () -> Void
+
+    init(_ title: LocalizedStringKey, action: @escaping () -> Void) {
+        self.title = title
+        self.action = action
+    }
+
+    var body: some View {
+        if #available(iOS 26, *) {
+            Button(title, systemImage: "checkmark", action: action).buttonStyle(.glassProminent)
+        } else {
+            Button(title, systemImage: "checkmark", action: action)
+        }
+    }
+}
+
+// MARK: QR scanner
+
+/// Full-screen camera that reports the first QR code it recognises.
+struct ScannerSheet: View {
+    let found: (String) -> Void
+
+    var body: some View {
+        NavigationStack {
+            // iOS asks for the camera only once; after a "no" only the Settings app can change it.
+            Group {
+                if [.denied, .restricted].contains(AVCaptureDevice.authorizationStatus(for: .video)) {
+                    ContentUnavailableView {
+                        Label("Kein Kamerazugriff", systemImage: "camera.badge.ellipsis")
+                    } description: {
+                        Text("Erlaube TOTPass in den Einstellungen den Zugriff auf die Kamera, um QR-Codes zu scannen.")
+                    } actions: {
+                        Button("Einstellungen öffnen") {
+                            UIApplication.shared.open(URL(string: UIApplication.openSettingsURLString)!)
+                        }
+                        .buttonStyle(.borderedProminent)
+                    }
+                } else {
+                    QRScanner(found: found).ignoresSafeArea()
+                }
+            }
+                .navigationTitle("QR-Code scannen")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar { ToolbarItem(placement: .cancellationAction) { CancelButton() } }
+        }
+    }
+}
+
+struct QRScanner: UIViewControllerRepresentable {
+    let found: (String) -> Void
+
+    func makeUIViewController(context: Context) -> DataScannerViewController {
+        let scanner = DataScannerViewController(recognizedDataTypes: [.barcode(symbologies: [.qr])],
+                                                qualityLevel: .balanced, isHighlightingEnabled: true)
+        scanner.delegate = context.coordinator
+        return scanner
+    }
+
+    // Asks for camera access on first use; scanning starts once the view is on screen.
+    func updateUIViewController(_ scanner: DataScannerViewController, context: Context) {
+        context.coordinator.found = found
+        if !scanner.isScanning { try? scanner.startScanning() }
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator(found: found) }
+
+    final class Coordinator: NSObject, DataScannerViewControllerDelegate {
+        var found: (String) -> Void
+        init(found: @escaping (String) -> Void) { self.found = found }
+
+        func dataScanner(_ dataScanner: DataScannerViewController, didAdd addedItems: [RecognizedItem],
+                         allItems: [RecognizedItem]) {
+            for case .barcode(let code) in addedItems {
+                if let payload = code.payloadStringValue { found(payload) }
+            }
+        }
     }
 }
