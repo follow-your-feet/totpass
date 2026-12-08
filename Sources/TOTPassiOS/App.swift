@@ -373,12 +373,14 @@ struct ConfirmButton: View {
 struct SearchBar: View {
     @Binding var query: String
     let scan: () -> Void
+    @FocusState private var focused: Bool
 
     var body: some View {
         HStack(spacing: 10) {
             HStack {
                 Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
                 TextField("Suchen", text: $query)
+                    .focused($focused)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .submitLabel(.search)
@@ -390,7 +392,14 @@ struct SearchBar: View {
             .padding(.horizontal, 16)
             .frame(height: 48)
             .glass(in: Capsule())
-            Button("QR-Code scannen", systemImage: "qrcode.viewfinder", action: scan)
+            // While typing, the right button ends the search and hides the keyboard, as in the system search bar.
+            Group {
+                if focused {
+                    Button("Abbrechen", systemImage: "xmark") { query = ""; focused = false }
+                } else {
+                    Button("QR-Code scannen", systemImage: "qrcode.viewfinder", action: scan)
+                }
+            }
                 .labelStyle(.iconOnly)
                 .font(.title2)
                 .frame(width: 48, height: 48)
