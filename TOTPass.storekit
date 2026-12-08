@@ -18,7 +18,7 @@
           "locale": "de"
         }
       ],
-      "productID": "com.follow-your-feet.totpass.tip.coffee",
+      "productID": "totpass.tip.coffee",
       "referenceName": "Tip: Coffee",
       "type": "Consumable"
     },
@@ -38,7 +38,7 @@
           "locale": "de"
         }
       ],
-      "productID": "com.follow-your-feet.totpass.tip.cake",
+      "productID": "totpass.tip.cake",
       "referenceName": "Tip: Coffee and cake",
       "type": "Consumable"
     },
@@ -58,7 +58,7 @@
           "locale": "de"
         }
       ],
-      "productID": "com.follow-your-feet.totpass.tip.lunch",
+      "productID": "totpass.tip.lunch",
       "referenceName": "Tip: Lunch",
       "type": "Consumable"
     }

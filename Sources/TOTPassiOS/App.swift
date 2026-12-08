@@ -110,9 +110,9 @@ struct SettingsSheet: View {
 /// The buttons only appear once the App Store hands out the products.
 struct TipJar: View {
     private static let tips: [(id: String, label: LocalizedStringKey)] = [
-        ("com.follow-your-feet.totpass.tip.coffee", "☕️ Ein Kaffee"),
-        ("com.follow-your-feet.totpass.tip.cake", "🍰 Kaffee und Kuchen"),
-        ("com.follow-your-feet.totpass.tip.lunch", "🍕 Ein Mittagessen"),
+        ("totpass.tip.coffee", "☕️ Ein Kaffee"),
+        ("totpass.tip.cake", "🍰 Kaffee und Kuchen"),
+        ("totpass.tip.lunch", "🍕 Ein Mittagessen"),
     ]
     @Environment(\.purchase) private var purchase
     @State private var products: [Product] = []
