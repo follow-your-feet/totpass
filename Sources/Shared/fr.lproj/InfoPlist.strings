@@ -1,0 +1,3 @@
+/* Texts iOS shows when TOTPass asks for Face ID and the camera. */
+"NSFaceIDUsageDescription" = "TOTPass s’en sert pour déverrouiller tes codes.";
+"NSCameraUsageDescription" = "TOTPass s’en sert pour lire les codes QR de tes nouveaux jetons.";

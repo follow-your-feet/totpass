@@ -1,0 +1,29 @@
+{
+  "description": {
+    "message": "Preenche com um clique, nos formulários de login, seus códigos de verificação do app TOTPass para macOS."
+  },
+  "fill": {
+    "message": "Preencher código (TOTPass)"
+  },
+  "command": {
+    "message": "Preencher o código no campo ativo"
+  },
+  "appUnreachable": {
+    "message": "O TOTPass não está respondendo. O app está aberto? Abra-o uma vez."
+  },
+  "extensionUnreachable": {
+    "message": "A extensão não está respondendo. Tente recarregar a página."
+  },
+  "noToken": {
+    "message": "Ainda não há um token para este site. No TOTPass, adicione o endereço deste site ao token correspondente."
+  },
+  "clickField": {
+    "message": "Clique primeiro no campo do código."
+  },
+  "whichAccount": {
+    "message": "TOTPass – qual conta?"
+  },
+  "cancel": {
+    "message": "Cancelar"
+  }
+}

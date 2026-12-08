@@ -1,0 +1,3 @@
+/* Texts iOS shows when TOTPass asks for Face ID and the camera. */
+"NSFaceIDUsageDescription" = "TOTPass, kodlarının kilidini açmak için Face ID'yi kullanır.";
+"NSCameraUsageDescription" = "TOTPass, yeni tokenların QR kodlarını okumak için kamerayı kullanır.";

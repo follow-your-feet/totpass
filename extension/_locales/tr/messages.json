@@ -1,0 +1,29 @@
+{
+  "description": {
+    "message": "Tek kullanımlık kodlarını Mac'indeki TOTPass uygulamasından alır, tek tıkla giriş formuna doldurur."
+  },
+  "fill": {
+    "message": "Kodu doldur (TOTPass)"
+  },
+  "command": {
+    "message": "Kodu etkin alana doldur"
+  },
+  "appUnreachable": {
+    "message": "TOTPass yanıt vermiyor. Uygulama açık mı? Bir kez başlatmayı dene."
+  },
+  "extensionUnreachable": {
+    "message": "Uzantı yanıt vermiyor. Sayfayı yeniden yüklemeyi dene."
+  },
+  "noToken": {
+    "message": "Bu site için henüz bir token yok. TOTPass'ta ilgili tokenı aç ve bu sitenin adresini ekle."
+  },
+  "clickField": {
+    "message": "Önce kod alanına tıkla."
+  },
+  "whichAccount": {
+    "message": "TOTPass – hangi hesap?"
+  },
+  "cancel": {
+    "message": "Vazgeç"
+  }
+}

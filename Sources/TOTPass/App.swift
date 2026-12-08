@@ -252,7 +252,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     /// Labels of the window's tabs, in order.
-    private var tabTitles: [String] { [tr("Allgemein"), tr("Ansicht"), "iCloud", tr("Sicherheit"), "Tokens", tr("Über")] }
+    private var tabTitles: [String] { [tr("Allgemein"), tr("Ansicht"), "iCloud", tr("Sicherheit"), tr("Tokens"), tr("Über")] }
 
     @objc private func statusItemClicked() {
         let event = NSApp.currentEvent

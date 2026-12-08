@@ -1,0 +1,29 @@
+{
+  "description": {
+    "message": "Vult je eenmalige codes uit de TOTPass-app voor macOS met één klik in bij het inloggen."
+  },
+  "fill": {
+    "message": "Vul code in (TOTPass)"
+  },
+  "command": {
+    "message": "Vul de code in het actieve veld in"
+  },
+  "appUnreachable": {
+    "message": "TOTPass reageert niet. Draait de app wel? Start hem één keer op."
+  },
+  "extensionUnreachable": {
+    "message": "De extensie reageert niet. Probeer de pagina opnieuw te laden."
+  },
+  "noToken": {
+    "message": "Er is nog geen token voor deze site. Voeg in TOTPass het adres van deze site toe aan de bijbehorende token."
+  },
+  "clickField": {
+    "message": "Klik eerst in het codeveld."
+  },
+  "whichAccount": {
+    "message": "TOTPass – welk account?"
+  },
+  "cancel": {
+    "message": "Annuleer"
+  }
+}

@@ -65,8 +65,11 @@ struct LanguagePicker: View {
     var body: some View {
         Picker("Sprache", selection: Binding(get: { choice }, set: { choice = $0; Language.shared.set($0) })) {
             Text("System").tag("")
-            Text(verbatim: "English").tag("en")
-            Text(verbatim: "Deutsch").tag("de")
+            // Each language under its own name, the way the system lists them.
+            ForEach([("en", "English"), ("de", "Deutsch"), ("es", "Español"), ("fr", "Français"), ("it", "Italiano"),
+                     ("nl", "Nederlands"), ("pl", "Polski"), ("pt-BR", "Português (Brasil)"),
+                     ("pt-PT", "Português (Portugal)"), ("tr", "Türkçe"), ("ru", "Русский"), ("uk", "Українська")],
+                    id: \.0) { Text(verbatim: $0.1).tag($0.0) }
         }
     }
 }

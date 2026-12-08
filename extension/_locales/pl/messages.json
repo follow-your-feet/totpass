@@ -1,0 +1,29 @@
+{
+  "description": {
+    "message": "Jednym kliknięciem wpisuje twoje kody jednorazowe z aplikacji TOTPass dla macOS do formularzy logowania."
+  },
+  "fill": {
+    "message": "Wpisz kod (TOTPass)"
+  },
+  "command": {
+    "message": "Wpisz kod w aktywne pole"
+  },
+  "appUnreachable": {
+    "message": "TOTPass nie odpowiada. Czy aplikacja działa? Uruchom ją przynajmniej raz."
+  },
+  "extensionUnreachable": {
+    "message": "Rozszerzenie nie odpowiada. Spróbuj odświeżyć stronę."
+  },
+  "noToken": {
+    "message": "Nie masz jeszcze tokena dla tej strony. W TOTPass dopisz adres tej strony do pasującego tokena."
+  },
+  "clickField": {
+    "message": "Najpierw kliknij w pole na kod."
+  },
+  "whichAccount": {
+    "message": "TOTPass – które konto?"
+  },
+  "cancel": {
+    "message": "Anuluj"
+  }
+}

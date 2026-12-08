@@ -1,0 +1,29 @@
+{
+  "description": {
+    "message": "Inserisce con un clic i codici monouso dell'app TOTPass per macOS nei moduli di accesso."
+  },
+  "fill": {
+    "message": "Inserisci codice (TOTPass)"
+  },
+  "command": {
+    "message": "Inserisci il codice nel campo attivo"
+  },
+  "appUnreachable": {
+    "message": "TOTPass non risponde. L'app è aperta? Avviala una volta."
+  },
+  "extensionUnreachable": {
+    "message": "L'estensione non risponde. Prova a ricaricare la pagina."
+  },
+  "noToken": {
+    "message": "Per questo sito non c'è ancora nessun token. In TOTPass, aggiungi l'indirizzo del sito al token giusto."
+  },
+  "clickField": {
+    "message": "Prima fai clic nel campo del codice."
+  },
+  "whichAccount": {
+    "message": "TOTPass – quale account?"
+  },
+  "cancel": {
+    "message": "Annulla"
+  }
+}

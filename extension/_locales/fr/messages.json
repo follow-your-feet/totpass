@@ -1,0 +1,29 @@
+{
+  "description": {
+    "message": "Saisit en un clic tes codes à usage unique de l’app TOTPass pour macOS dans les formulaires de connexion."
+  },
+  "fill": {
+    "message": "Saisir le code (TOTPass)"
+  },
+  "command": {
+    "message": "Saisir le code dans le champ actif"
+  },
+  "appUnreachable": {
+    "message": "TOTPass ne répond pas. L’app est-elle bien lancée ? Ouvre-la au moins une fois."
+  },
+  "extensionUnreachable": {
+    "message": "L’extension ne répond pas. Essaie de recharger la page."
+  },
+  "noToken": {
+    "message": "Pas encore de jeton pour ce site. Dans TOTPass, ajoute l’adresse de ce site au jeton correspondant."
+  },
+  "clickField": {
+    "message": "Clique d’abord dans le champ du code."
+  },
+  "whichAccount": {
+    "message": "TOTPass – quel compte ?"
+  },
+  "cancel": {
+    "message": "Annuler"
+  }
+}
