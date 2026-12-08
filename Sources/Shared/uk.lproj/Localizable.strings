@@ -170,3 +170,13 @@
 "Secret" = "Секретний ключ";
 "URL" = "URL";
 "Tokens" = "Токени";
+
+/* Tip jar (iPhone settings) */
+"☕️ Ein Kaffee" = "☕️ Кава";
+"🍰 Kaffee und Kuchen" = "🍰 Кава з тістечком";
+"🍕 Ein Mittagessen" = "🍕 Обід";
+"TOTPass kommt von Follow Your Feet, einer kleinen Softwarefirma aus Neustadt (Wied). Wir sind Jan und Annika und bauen eigene Apps und Software nach Maß. TOTPass bleibt kostenlos, ohne Werbung und ohne Abo." = "TOTPass створює Follow Your Feet — невелика софтверна компанія з Нойштадта (Від) у Німеччині. Ми — Ян і Анніка, робимо власні застосунки й програми на замовлення. TOTPass лишається безкоштовною: без реклами й без підписки.";
+"Wer hinter TOTPass steckt" = "Хто стоїть за TOTPass";
+"Macht TOTPass dir den Alltag leichter? Dann freuen wir uns über ein Trinkgeld. Danke!" = "TOTPass полегшує тобі життя? Будемо дуже раді чайовим. Дякуємо!";
+"Danke!" = "Дякуємо!";
+"Dein Trinkgeld ist angekommen. Wir freuen uns riesig!" = "Твої чайові надійшли. Ми дуже раді!";

@@ -170,3 +170,13 @@
 "Secret" = "Sekret";
 "URL" = "URL";
 "Tokens" = "Tokeny";
+
+/* Tip jar (iPhone settings) */
+"☕️ Ein Kaffee" = "☕️ Kawa";
+"🍰 Kaffee und Kuchen" = "🍰 Kawa i ciastko";
+"🍕 Ein Mittagessen" = "🍕 Obiad";
+"TOTPass kommt von Follow Your Feet, einer kleinen Softwarefirma aus Neustadt (Wied). Wir sind Jan und Annika und bauen eigene Apps und Software nach Maß. TOTPass bleibt kostenlos, ohne Werbung und ohne Abo." = "TOTPass tworzy Follow Your Feet, mała firma programistyczna z Neustadt (Wied) w Niemczech. Jesteśmy Jan i Annika – piszemy własne aplikacje i oprogramowanie na zamówienie. TOTPass pozostaje darmowy: bez reklam i bez abonamentu.";
+"Wer hinter TOTPass steckt" = "Kto stoi za TOTPass";
+"Macht TOTPass dir den Alltag leichter? Dann freuen wir uns über ein Trinkgeld. Danke!" = "TOTPass ułatwia ci życie? Będzie nam bardzo miło, jeśli zostawisz napiwek. Dzięki!";
+"Danke!" = "Dzięki!";
+"Dein Trinkgeld ist angekommen. Wir freuen uns riesig!" = "Twój napiwek do nas dotarł. Ogromnie się cieszymy!";

@@ -158,3 +158,13 @@
 "Darstellung" = "Appearance";
 "Hell" = "Light";
 "Dunkel" = "Dark";
+
+/* Tip jar (iPhone settings) */
+"☕️ Ein Kaffee" = "☕️ A coffee";
+"🍰 Kaffee und Kuchen" = "🍰 Coffee and cake";
+"🍕 Ein Mittagessen" = "🍕 Lunch";
+"TOTPass kommt von Follow Your Feet, einer kleinen Softwarefirma aus Neustadt (Wied). Wir sind Jan und Annika und bauen eigene Apps und Software nach Maß. TOTPass bleibt kostenlos, ohne Werbung und ohne Abo." = "TOTPass is made by Follow Your Feet, a small software company in Neustadt (Wied), Germany. We're Jan and Annika, and we build our own apps as well as custom software. TOTPass stays free: no ads, no subscription.";
+"Wer hinter TOTPass steckt" = "Who's behind TOTPass";
+"Macht TOTPass dir den Alltag leichter? Dann freuen wir uns über ein Trinkgeld. Danke!" = "Does TOTPass make your day a little easier? We'd love a tip. Thank you!";
+"Danke!" = "Thank you!";
+"Dein Trinkgeld ist angekommen. Wir freuen uns riesig!" = "Your tip came through. You just made our day!";

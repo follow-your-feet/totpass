@@ -1,0 +1,79 @@
+{
+  "identifier": "7A1D5E2C",
+  "nonRenewingSubscriptions": [],
+  "products": [
+    {
+      "displayPrice": "1.99",
+      "familyShareable": false,
+      "internalID": "100000000",
+      "localizations": [
+        {
+          "description": "A tip for the people behind TOTPass",
+          "displayName": "Coffee",
+          "locale": "en_US"
+        },
+        {
+          "description": "Ein Trinkgeld f\u00fcr die Leute hinter TOTPass",
+          "displayName": "Kaffee",
+          "locale": "de"
+        }
+      ],
+      "productID": "com.follow-your-feet.totpass.tip.coffee",
+      "referenceName": "Tip: Coffee",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "4.99",
+      "familyShareable": false,
+      "internalID": "100000001",
+      "localizations": [
+        {
+          "description": "A tip for the people behind TOTPass",
+          "displayName": "Coffee and cake",
+          "locale": "en_US"
+        },
+        {
+          "description": "Ein Trinkgeld f\u00fcr die Leute hinter TOTPass",
+          "displayName": "Kaffee und Kuchen",
+          "locale": "de"
+        }
+      ],
+      "productID": "com.follow-your-feet.totpass.tip.cake",
+      "referenceName": "Tip: Coffee and cake",
+      "type": "Consumable"
+    },
+    {
+      "displayPrice": "9.99",
+      "familyShareable": false,
+      "internalID": "100000002",
+      "localizations": [
+        {
+          "description": "A tip for the people behind TOTPass",
+          "displayName": "Lunch",
+          "locale": "en_US"
+        },
+        {
+          "description": "Ein Trinkgeld f\u00fcr die Leute hinter TOTPass",
+          "displayName": "Mittagessen",
+          "locale": "de"
+        }
+      ],
+      "productID": "com.follow-your-feet.totpass.tip.lunch",
+      "referenceName": "Tip: Lunch",
+      "type": "Consumable"
+    }
+  ],
+  "settings": {
+    "_applicationInternalID": "6844440255",
+    "_developerTeamID": "586D6GYT6B",
+    "_failTransactionsEnabled": false,
+    "_locale": "en_US",
+    "_storefront": "USA",
+    "_storeKitErrors": []
+  },
+  "subscriptionGroups": [],
+  "version": {
+    "major": 4,
+    "minor": 0
+  }
+}

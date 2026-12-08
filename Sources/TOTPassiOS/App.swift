@@ -2,6 +2,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 import VisionKit
 import AVFoundation
+import StoreKit
 
 #if targetEnvironment(simulator)
 // ponytail: App Store screenshots only. `-demo` shows made-up tokens in memory; never compiled for a device.
@@ -33,6 +34,8 @@ struct TOTPassApp: App {
     var body: some Scene {
         WindowGroup {
             TokenList().environmentObject(store).followsLanguage()
+                // Tips bought while the app was away (Ask to Buy, interrupted purchases) still get finished.
+                .task { for await case .verified(let tip) in Transaction.updates { await tip.finish() } }
                 .overlay {
                     if lockApp && !unlocked {
                         // Opaque, so the app switcher shows no codes either.
@@ -88,6 +91,7 @@ struct SettingsSheet: View {
                         Text("Dunkel").tag(2)
                     }
                 }
+                TipJar()
                 Section {
                     LabeledContent("Version") { Text(verbatim: About.version) }
                     Link("Quellcode auf GitHub", destination: About.source)
@@ -99,6 +103,48 @@ struct SettingsSheet: View {
             .toolbar { ToolbarItem(placement: .confirmationAction) { ConfirmButton("Fertig") { dismiss() } } }
         }
         .followsLanguage(rebuild: true) // the language is switched in here; alerts use tr()
+    }
+}
+
+/// Who we are, and tips as consumable in-app purchases (Apple allows no other way to take money in an iOS app).
+/// The buttons only appear once the App Store hands out the products.
+struct TipJar: View {
+    private static let tips: [(id: String, label: LocalizedStringKey)] = [
+        ("com.follow-your-feet.totpass.tip.coffee", "☕️ Ein Kaffee"),
+        ("com.follow-your-feet.totpass.tip.cake", "🍰 Kaffee und Kuchen"),
+        ("com.follow-your-feet.totpass.tip.lunch", "🍕 Ein Mittagessen"),
+    ]
+    @Environment(\.purchase) private var purchase
+    @State private var products: [Product] = []
+    @State private var buying = false
+    @State private var thanks = false
+
+    var body: some View {
+        Section {
+            Text("TOTPass kommt von Follow Your Feet, einer kleinen Softwarefirma aus Neustadt (Wied). Wir sind Jan und Annika und bauen eigene Apps und Software nach Maß. TOTPass bleibt kostenlos, ohne Werbung und ohne Abo.")
+            ForEach(products) { product in
+                Button { Task { await buy(product) } } label: {
+                    LabeledContent(Self.tips.first { $0.id == product.id }?.label ?? "\(product.displayName)",
+                                   value: product.displayPrice)
+                }
+                .disabled(buying)
+            }
+            Link("follow-your-feet.com", destination: URL(string: "https://www.follow-your-feet.com")!)
+        } header: { Text("Wer hinter TOTPass steckt") } footer: {
+            if !products.isEmpty { Text("Macht TOTPass dir den Alltag leichter? Dann freuen wir uns über ein Trinkgeld. Danke!") }
+        }
+        .task { products = ((try? await Product.products(for: Self.tips.map(\.id))) ?? []).sorted { $0.price < $1.price } }
+        .alert("Danke!", isPresented: $thanks) { Button("OK") {} } message: {
+            Text("Dein Trinkgeld ist angekommen. Wir freuen uns riesig!")
+        }
+    }
+
+    private func buy(_ product: Product) async {
+        buying = true
+        defer { buying = false }
+        guard case .success(.verified(let tip)) = try? await purchase(product) else { return } // cancelled, pending or failed
+        await tip.finish()
+        thanks = true
     }
 }
 
