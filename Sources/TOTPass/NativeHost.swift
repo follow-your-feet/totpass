@@ -20,8 +20,8 @@ struct ExtensionLink: Codable, Identifiable, Equatable {
 /// length-prefixed JSON over stdio — no network port, no socket.
 enum NativeHost {
     static let name = "com.totpass.host"
-    /// Unpacked development copy (ID derived from "key" in extension/manifest.json); add the Chrome Web Store ID once known.
-    static let chromeExtensionIDs = ["kdpmofabflifkpcglhkpehbflhfanimo"]
+    /// Chrome Web Store build, and the unpacked development copy (ID derived from "key" in extension/manifest.json).
+    static let chromeExtensionIDs = ["ohjglkiedglhkhanbhkllknnhjfpmkfb", "kdpmofabflifkpcglhkpehbflhfanimo"]
     static let firefoxExtensionID = "totpass@follow-your-feet.com"
 
     /// Browsers pass the calling extension's origin (Chrome) or ID (Firefox) as an argument.

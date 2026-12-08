@@ -100,6 +100,23 @@ struct TokenList: View {
     @State private var form: FormState?
     @State private var deleting: Token?
     @State private var showSettings = false
+    @State private var query = ""
+    @State private var scanning = false
+    @State private var scanned: FormState? // opened once the scanner sheet is gone
+
+    /// Every word of the search must appear somewhere in issuer, account or category name, in any case.
+    private var shown: [Category] {
+        let terms = query.split(separator: " ")
+        return store.categories.compactMap { category in
+            var category = category
+            category.tokens = category.tokens.filter { token in
+                terms.allSatisfy { term in
+                    [token.issuer, token.account, category.name].contains { $0.localizedCaseInsensitiveContains(term) }
+                }
+            }
+            return category.tokens.isEmpty ? nil : category
+        }
+    }
 
     var body: some View {
         NavigationStack {
@@ -107,7 +124,7 @@ struct TokenList: View {
                 if let error = store.error {
                     Section { Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(.red) }
                 }
-                ForEach(store.categories.filter { !$0.tokens.isEmpty }) { category in
+                ForEach(shown) { category in
                     Section(category.name) {
                         ForEach(category.tokens) { token in
                             TokenRow(token: token, categoryName: category.name)
@@ -125,8 +142,12 @@ struct TokenList: View {
                     // and iCloud would then keep only one of the two lists.
                     ContentUnavailableView("Keine Tokens", systemImage: "key",
                         description: Text("Nutzt du TOTPass schon auf dem Mac? Dann warte, bis iCloud die Tokens hierher synchronisiert hat, bevor du neue anlegst."))
+                } else if shown.isEmpty, !query.isEmpty {
+                    ContentUnavailableView.search(text: query)
                 }
             }
+            .scrollDismissesKeyboard(.immediately)
+            .safeAreaInset(edge: .bottom) { SearchBar(query: $query) { scanning = true } }
             .safeAreaInset(edge: .top, spacing: 0) {
                 ProgressBar().padding(.horizontal).padding(.vertical, 8).background(.bar)
             }
@@ -144,6 +165,12 @@ struct TokenList: View {
                 }
             }
             .sheet(item: $form) { TokenForm(original: $0) }
+            .sheet(isPresented: $scanning, onDismiss: { form = scanned; scanned = nil }) {
+                ScannerSheet { token in
+                    scanned = FormState(token: token, category: "", isNew: true)
+                    scanning = false
+                }
+            }
             .sheet(isPresented: $showSettings) { SettingsSheet().environmentObject(store) }
             // A lost secret cannot be recovered, so deleting asks first.
             .confirmationDialog("Token löschen?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
@@ -222,7 +249,6 @@ struct TokenForm: View {
     @State private var notes: String
     @State private var showSecret: Bool
     @State private var problem: String?
-    @State private var scanning = false
 
     init(original: FormState) {
         self.original = original
@@ -234,11 +260,6 @@ struct TokenForm: View {
     var body: some View {
         NavigationStack {
             Form {
-                if original.isNew, DataScannerViewController.isSupported {
-                    Section {
-                        Button("QR-Code scannen", systemImage: "qrcode.viewfinder") { scanning = true }
-                    }
-                }
                 Section("Kategorie") {
                     HStack {
                         TextField("leer = \(Store.unsorted)", text: $state.category)
@@ -294,22 +315,7 @@ struct TokenForm: View {
                 ToolbarItem(placement: .cancellationAction) { CancelButton() }
                 ToolbarItem(placement: .confirmationAction) { ConfirmButton("Speichern", action: save) }
             }
-            .sheet(isPresented: $scanning) { ScannerSheet(found: fill) }
         }
-    }
-
-    /// Takes issuer, account and secret from a scanned otpauth:// code (or a one-token Google transfer code).
-    private func fill(_ payload: String) {
-        guard let found = Formats.otpauth(payload) ?? Formats.migration(payload) else { return }
-        scanning = false
-        guard let token = found.tokens.first else {
-            problem = tr("Dieser Code wird nicht unterstützt (nur SHA-1, 6 Ziffern, 30 Sekunden).")
-            return
-        }
-        state.token.issuer = token.issuer
-        state.token.account = token.account
-        state.token.secret = token.secret
-        problem = nil
     }
 
     private var cleanSecret: String { state.token.secret.filter { !$0.isWhitespace && $0 != "-" }.uppercased() }
@@ -361,11 +367,56 @@ struct ConfirmButton: View {
     }
 }
 
+// MARK: Search bar
+
+/// Search field at the bottom, with the QR scanner to its right. Liquid Glass from iOS 26 on.
+struct SearchBar: View {
+    @Binding var query: String
+    let scan: () -> Void
+
+    var body: some View {
+        HStack(spacing: 10) {
+            HStack {
+                Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                TextField("Suchen", text: $query)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .submitLabel(.search)
+                if !query.isEmpty {
+                    Button("Suche löschen", systemImage: "xmark.circle.fill") { query = "" }
+                        .labelStyle(.iconOnly).foregroundStyle(.secondary)
+                }
+            }
+            .padding(.horizontal, 16)
+            .frame(height: 48)
+            .glass(in: Capsule())
+            Button("QR-Code scannen", systemImage: "qrcode.viewfinder", action: scan)
+                .labelStyle(.iconOnly)
+                .font(.title2)
+                .frame(width: 48, height: 48)
+                .glass(in: Circle())
+        }
+        .padding(.horizontal)
+        .padding(.bottom, 8)
+    }
+}
+
+extension View {
+    @ViewBuilder func glass(in shape: some Shape) -> some View {
+        if #available(iOS 26, *) {
+            glassEffect(.regular.interactive(), in: shape)
+        } else {
+            background(.bar, in: shape)
+        }
+    }
+}
+
 // MARK: QR scanner
 
-/// Full-screen camera that reports the first QR code it recognises.
+/// Full-screen camera; hands over the first otpauth:// code (or one-token Google transfer code) it recognises.
 struct ScannerSheet: View {
-    let found: (String) -> Void
+    let found: (Token) -> Void
+    @State private var problem: String?
 
     var body: some View {
         NavigationStack {
@@ -382,13 +433,29 @@ struct ScannerSheet: View {
                         }
                         .buttonStyle(.borderedProminent)
                     }
+                } else if !DataScannerViewController.isSupported {
+                    ContentUnavailableView("Dieses Gerät kann keine QR-Codes scannen.", systemImage: "qrcode.viewfinder")
                 } else {
-                    QRScanner(found: found).ignoresSafeArea()
+                    QRScanner(found: scanned).ignoresSafeArea()
+                        .overlay(alignment: .bottom) {
+                            if let problem {
+                                Text(problem).padding().background(.regularMaterial, in: .rect(cornerRadius: 12)).padding()
+                            }
+                        }
                 }
             }
                 .navigationTitle("QR-Code scannen")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .cancellationAction) { CancelButton() } }
+        }
+    }
+
+    private func scanned(_ payload: String) {
+        guard let result = Formats.otpauth(payload) ?? Formats.migration(payload) else { return } // some other QR code
+        if let token = result.tokens.first {
+            found(token)
+        } else {
+            problem = tr("Dieser Code wird nicht unterstützt (nur SHA-1, 6 Ziffern, 30 Sekunden).")
         }
     }
 }
