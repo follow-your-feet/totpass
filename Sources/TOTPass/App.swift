@@ -40,9 +40,9 @@ enum Main {
         precondition(TOTP.code(secret: secret, at: Date(timeIntervalSince1970: 59)) == "287082")
         precondition(TOTP.code(secret: secret, at: Date(timeIntervalSince1970: 1_111_111_109)) == "081804")
         precondition(TOTP.code(secret: "not base32!") == nil)
-        // Code tiles: next redraws after 27.5 s are the blink at 28.0 (dim) and 28.3 (bright); the period ends at 30.
+        // Code tiles: next redraws after 27.5 s are the flash at 28.0 (dim) and 28.1 (bright); the period ends at 30.
         let entries = Array(CodeSchedule().entries(from: Date(timeIntervalSince1970: 27.5), mode: .normal).prefix(6)).map(\.timeIntervalSince1970)
-        precondition(entries.map { ($0 * 10).rounded() } == [273, 280, 283, 290, 293, 300], "\(entries)")
+        precondition(entries.map { ($0 * 10).rounded() } == [271, 280, 281, 290, 291, 300], "\(entries)")
         precondition(entries.map { CodeSchedule.dimmed(at: Date(timeIntervalSince1970: $0)) } == [false, true, false, true, false, false])
 
         let token = Token(issuer: "PayPal", account: "a@b.c", secret: secret, url: "https://www.paypal.com/signin")
@@ -966,15 +966,15 @@ private final class BarView: NSView {
     }
 }
 
-/// When a code tile redraws: at each period start (new code), and in the last 5 s once per second
-/// dimmed for 0.3 s (the code blinks before it runs out).
+/// When a code tile redraws: at each period start (new code), and in the last 3 s once per second
+/// dimmed for 0.1 s (the code flashes before it runs out).
 struct CodeSchedule: TimelineSchedule {
-    private static let offsets: [TimeInterval] = [0] + (25...29).flatMap { [Double($0), Double($0) + 0.3] }
+    private static let offsets: [TimeInterval] = [0] + (27...29).flatMap { [Double($0), Double($0) + 0.1] }
 
     static func dimmed(at date: Date) -> Bool {
         let elapsed = date.timeIntervalSince1970.truncatingRemainder(dividingBy: TOTP.period)
-        // Entry dates land exactly on .0 / .3, so 0.15 is safely between them.
-        return elapsed >= TOTP.period - 5 && elapsed.truncatingRemainder(dividingBy: 1) < 0.15
+        // Entry dates land exactly on .0 / .1, so 0.05 is safely between them.
+        return elapsed >= TOTP.period - 3 && elapsed.truncatingRemainder(dividingBy: 1) < 0.05
     }
 
     func entries(from start: Date, mode: TimelineScheduleMode) -> AnyIterator<Date> {
@@ -1017,13 +1017,13 @@ struct TokenTile: View {
     }
 
     private var code: some View {
-        // Wakes only when something changes: the new code at the period start, and the blinks of the last 5 s.
+        // Wakes only when something changes: the new code at the period start, and the flashes of the last 3 s.
         TimelineView(CodeSchedule()) { context in
             Text(copied ? tr("Kopiert") : display(TOTP.code(secret: token.secret, at: context.date)))
                 .font(.system(size: 22, weight: .light, design: .monospaced))
                 .lineLimit(1).fixedSize()
                 .opacity(CodeSchedule.dimmed(at: context.date) && !reduceMotion ? 0.25 : 1)
-                .animation(.easeInOut(duration: 0.15), value: CodeSchedule.dimmed(at: context.date))
+                .animation(.easeInOut(duration: 0.05), value: CodeSchedule.dimmed(at: context.date))
         }
     }
 
