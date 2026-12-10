@@ -185,7 +185,7 @@ private let demoStore: Store? = nil
 #endif
 
 /// Left click: popover bubble (display only). Right click: menu that opens the management window.
-final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSPopoverDelegate {
     private let store = demoStore ?? Store()
     private let manager = Manager()
     private let popover = NSPopover()
@@ -233,11 +233,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             }
         }
 
-        let host = NSHostingController(rootView: BubbleView().environmentObject(store).environmentObject(bubbleScreen)
-            .followsLanguage(rebuild: true))
-        host.sizingOptions = .preferredContentSize // popover follows the SwiftUI content size
-        popover.contentViewController = host
         popover.behavior = .transient
+        popover.delegate = self
         // Displays came or went (dock unplugged): an open bubble has the old size and place.
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.popover.performClose(nil); self?.measureScreen() }
@@ -329,10 +326,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             NSApp.activate(ignoringOtherApps: true)
             store.reload() // another device may have changed the synced tokens
             measureScreen()
+            // Built per opening and dropped in popoverDidClose: a closed popover keeps its view, and the
+            // TimelineViews inside (progress bar 10×/s, codes 1×/s) went on ticking unseen, ~20 % CPU.
+            let host = NSHostingController(rootView: BubbleView().environmentObject(store).environmentObject(bubbleScreen)
+                .followsLanguage(rebuild: true))
+            host.sizingOptions = .preferredContentSize // popover follows the SwiftUI content size
+            popover.contentViewController = host
             popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
             popover.contentViewController?.view.window?.makeKey()
         }
     }
+
+    func popoverDidClose(_ notification: Notification) { popover.contentViewController = nil }
 
     /// The bubble is limited by the display that carries the status item, not the one with keyboard focus.
     private func measureScreen() {
