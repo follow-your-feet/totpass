@@ -45,11 +45,12 @@ struct GeneralTab: View {
     }
 }
 
-/// "Über" tab: version, source code, privacy policy.
+/// "Über" tab: version, website, source code, privacy policy.
 struct AboutTab: View {
     var body: some View {
         Form {
             LabeledContent("Version:") { Text(verbatim: About.version).textSelection(.enabled) }
+            LabeledContent("Website:") { Link(destination: About.website) { Text(verbatim: "follow-your-feet.com/totpass") } }
             LabeledContent("Quellcode:") { Link(destination: About.source) { Text(verbatim: "github.com/follow-your-feet/totpass") } }
             LabeledContent("Datenschutz:") { Link("Datenschutzerklärung", destination: About.privacy) }
             #if !APP_STORE // Apple doesn't allow donation links outside in-app purchase; `release.sh appstore` sets APP_STORE.

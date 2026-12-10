@@ -149,6 +149,7 @@
 "Über" = "Info";
 "Über TOTPass" = "Informazioni su TOTPass";
 "Quellcode:" = "Codice sorgente:";
+"Website:" = "Sito web:";
 "Quellcode auf GitHub" = "Codice sorgente su GitHub";
 "Datenschutz:" = "Privacy:";
 "Unterstützen:" = "Sostienici:";
@@ -177,8 +178,6 @@
 "☕️ Ein Kaffee" = "☕️ Un caffè";
 "🍰 Kaffee und Kuchen" = "🍰 Caffè e torta";
 "🍕 Ein Mittagessen" = "🍕 Un pranzo";
-"TOTPass kommt von Follow Your Feet, einer kleinen Softwarefirma aus Neustadt (Wied). Wir sind Jan und Annika und bauen eigene Apps und Software nach Maß. TOTPass bleibt kostenlos, ohne Werbung und ohne Abo." = "TOTPass nasce da Follow Your Feet, una piccola software house di Neustadt (Wied), in Germania. Siamo Jan e Annika: sviluppiamo app nostre e software su misura. TOTPass resta gratis, senza pubblicità e senza abbonamenti.";
-"Wer hinter TOTPass steckt" = "Chi c’è dietro TOTPass";
 "Macht TOTPass dir den Alltag leichter? Dann freuen wir uns über ein Trinkgeld. Danke!" = "TOTPass ti semplifica la giornata? Una mancia ci farebbe davvero piacere. Grazie!";
 "Danke!" = "Grazie!";
 "Dein Trinkgeld ist angekommen. Wir freuen uns riesig!" = "La tua mancia è arrivata. Ci hai fatto felicissimi!";

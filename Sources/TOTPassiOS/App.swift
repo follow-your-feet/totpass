@@ -94,6 +94,7 @@ struct SettingsSheet: View {
                 TipJar()
                 Section {
                     LabeledContent("Version") { Text(verbatim: About.version) }
+                    Link(destination: About.website) { Text(verbatim: "follow-your-feet.com/totpass") }
                     Link("Quellcode auf GitHub", destination: About.source)
                     Link("Datenschutzerklärung", destination: About.privacy)
                 } header: { Text("Über TOTPass") } footer: { Text(verbatim: About.copyright) }
@@ -106,7 +107,7 @@ struct SettingsSheet: View {
     }
 }
 
-/// Who we are, and tips as consumable in-app purchases (Apple allows no other way to take money in an iOS app).
+/// Tips as consumable in-app purchases (Apple allows no other way to take money in an iOS app).
 /// The buttons only appear once the App Store hands out the products.
 struct TipJar: View {
     private static let tips: [(id: String, label: LocalizedStringKey)] = [
@@ -121,7 +122,6 @@ struct TipJar: View {
 
     var body: some View {
         Section {
-            Text("TOTPass kommt von Follow Your Feet, einer kleinen Softwarefirma aus Neustadt (Wied). Wir sind Jan und Annika und bauen eigene Apps und Software nach Maß. TOTPass bleibt kostenlos, ohne Werbung und ohne Abo.")
             ForEach(products) { product in
                 Button { Task { await buy(product) } } label: {
                     LabeledContent(Self.tips.first { $0.id == product.id }?.label ?? "\(product.displayName)",
@@ -129,8 +129,7 @@ struct TipJar: View {
                 }
                 .disabled(buying)
             }
-            Link("follow-your-feet.com", destination: URL(string: "https://www.follow-your-feet.com")!)
-        } header: { Text("Wer hinter TOTPass steckt") } footer: {
+        } footer: {
             if !products.isEmpty { Text("Macht TOTPass dir den Alltag leichter? Dann freuen wir uns über ein Trinkgeld. Danke!") }
         }
         .task { products = ((try? await Product.products(for: Self.tips.map(\.id))) ?? []).sorted { $0.price < $1.price } }
