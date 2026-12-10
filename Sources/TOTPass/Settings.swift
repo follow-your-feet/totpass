@@ -52,6 +52,9 @@ struct AboutTab: View {
             LabeledContent("Version:") { Text(verbatim: About.version).textSelection(.enabled) }
             LabeledContent("Quellcode:") { Link(destination: About.source) { Text(verbatim: "github.com/follow-your-feet/totpass") } }
             LabeledContent("Datenschutz:") { Link("Datenschutzerklärung", destination: About.privacy) }
+            #if !APP_STORE // Apple doesn't allow donation links outside in-app purchase; `release.sh appstore` sets APP_STORE.
+            LabeledContent("Unterstützen:") { Link("Spendier uns einen Kaffee", destination: About.donate) }
+            #endif
             Divider().padding(.vertical, 6)
             Text(verbatim: About.copyright).font(.caption).foregroundStyle(.secondary)
         }

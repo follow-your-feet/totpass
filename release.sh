@@ -18,7 +18,7 @@ extra=()
 case $MODE in
     github)   scheme=TOTPass;    dest='generic/platform=macOS'; method=developer-id; destination=upload ;;
     appstore) scheme=TOTPass;    dest='generic/platform=macOS'; method=app-store-connect; destination=upload
-              extra=(CODE_SIGN_ENTITLEMENTS=TOTPass-AppStore.entitlements) ;;
+              extra=(CODE_SIGN_ENTITLEMENTS=TOTPass-AppStore.entitlements 'SWIFT_ACTIVE_COMPILATION_CONDITIONS=$(inherited) APP_STORE') ;;
     ios)      scheme=TOTPassiOS; dest='generic/platform=iOS';   method=app-store-connect; destination=upload ;;
     *) echo "unknown mode: $MODE" >&2; exit 1 ;;
 esac
