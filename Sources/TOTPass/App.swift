@@ -23,7 +23,8 @@ enum Main {
         } else if NativeHost.isInvokedByBrowser {
             NativeHost.run()
         } else {
-            NativeHost.installManifests()
+            // A `-demo` copy (screenshots) must not take the browsers away from the installed app.
+            if !CommandLine.arguments.contains("-demo") { NativeHost.installManifests() }
             let delegate = AppDelegate()
             NSApplication.shared.delegate = delegate
             // The bundle is a regular app (no LSUIElement): switching an agent app to a Dock icon at run time
@@ -160,9 +161,32 @@ final class Manager: ObservableObject {
     @Published var form: FormState?
 }
 
+#if DEBUG
+// ponytail: website screenshots only. `-demo` shows made-up tokens in memory; release builds never have it.
+private let demoStore: Store? = CommandLine.arguments.contains("-demo") ? {
+    let en = Language.shared.code == "en"
+    let (work, home) = en ? ("emma@clarke-studio.co.uk", "emma.clarke@fastmail.com") : ("lena@hoffmann-design.de", "lena.hoffmann@posteo.de")
+    return Store.forTesting([
+        Category(name: en ? "Work" : "Arbeit", tokens: [
+            Token(issuer: "GitHub", account: work, secret: "543ENDUT2XIVPJ6MOCDPGURMJRS7JGFG"),
+            Token(issuer: "Kontora", account: work, secret: "CJI4UVGHBEVYAQIJCPYHHYZDFLWX6GDO"),
+            Token(issuer: "Slack", account: work, secret: "PGJ6VI7RYJQHZJO35NX55265D5CEO4OM"),
+        ]),
+        Category(name: en ? "Personal" : "Privat", tokens: [
+            Token(issuer: "PayPal", account: home, secret: "PPAJQV7B4KY3E7PXLTET3WFNZFUVNUZV"),
+            Token(issuer: "Google", account: home, secret: "4M4HXNSLC2KQQ5XDTTTKRQTLPYMWN5JQ"),
+            Token(issuer: "Kontora", account: home, secret: "IHUUGWBUQW66J4G5S3VGJISWFCBRT2TD"),
+        ]),
+    ])
+}() : nil
+
+#else
+private let demoStore: Store? = nil
+#endif
+
 /// Left click: popover bubble (display only). Right click: menu that opens the management window.
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
-    private let store = Store()
+    private let store = demoStore ?? Store()
     private let manager = Manager()
     private let popover = NSPopover()
     private let bubbleScreen = BubbleScreen()
@@ -222,6 +246,45 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         HotKey.apply()
         if CommandLine.arguments.contains("--tabtest") { runTabTest() }
         // `TOTPass --show`: opens the bubble and reports whether it sits centred under the icon.
+        #if DEBUG
+        // `-demo --tab 4`: opens the window on that tab without the lock (App Store screenshots).
+        if let i = CommandLine.arguments.firstIndex(of: "--tab"), i + 1 < CommandLine.arguments.count, let tab = Int(CommandLine.arguments[i + 1]) {
+            DispatchQueue.main.async { self.openWindow(tab: tab) }
+        }
+        // `--grab out.png`: after 8 s the app saves its own front window as PNG (own windows need no screen-recording grant).
+        if let i = CommandLine.arguments.firstIndex(of: "--grab"), i + 1 < CommandLine.arguments.count {
+            let out = URL(fileURLWithPath: CommandLine.arguments[i + 1])
+            func grab() {
+                // wait for an early second of the 30 s period so the timer bar is short and blue
+                guard Int(Date().timeIntervalSince1970) % 30 == 5 else { return DispatchQueue.main.asyncAfter(deadline: .now() + 0.2, execute: grab) }
+                guard let w = NSApp.windows.first(where: { $0.isVisible && $0.title == "TOTPass" }) else { print("grab failed"); exit(1) }
+                NSApp.activate(ignoringOtherApps: true); w.makeKeyAndOrderFront(nil)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                    guard let img = CGWindowListCreateImage(.null, .optionIncludingWindow, CGWindowID(w.windowNumber), [.boundsIgnoreFraming, .bestResolution]) else { print("grab failed"); exit(1) }
+                    try? NSBitmapImageRep(cgImage: img).representation(using: .png, properties: [:])?.write(to: out)
+                    print("grab ok \(img.width)x\(img.height)"); exit(0)
+                }
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 8, execute: grab)
+        }
+        #endif
+        #if DEBUG
+        // `-demo --snapshot out.png`: the bubble's codes drawn at 2x straight into a PNG, for website screenshots.
+        if let i = CommandLine.arguments.firstIndex(of: "--snapshot"), i + 1 < CommandLine.arguments.count {
+            let view = VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 8) { ProgressBar(); Image(systemName: "gearshape").foregroundStyle(.secondary) }
+                TokenGrid()
+            }
+            .padding(14).frame(width: 640).environmentObject(store).environment(\.colorScheme, .dark)
+            let renderer = ImageRenderer(content: view)
+            renderer.scale = 2
+            if let image = renderer.cgImage {
+                try? NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])?
+                    .write(to: URL(fileURLWithPath: CommandLine.arguments[i + 1]))
+            }
+            exit(0)
+        }
+        #endif
         if CommandLine.arguments.contains("--show") {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.togglePopover() }
             for delay in [0.6, 1.5, 3.0] {
