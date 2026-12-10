@@ -63,3 +63,37 @@ Ce que deviennent tes données
 - Rien n’est collecté, rien n’est envoyé nulle part.
 
 Le code source est public, sous licence MIT. L’app et l’extension parlent français.
+
+## Mac App Store
+
+### Promotional text (170 / 170 characters)
+
+Tes codes de double authentification à un clic dans la barre des menus. L’extension gratuite pour Chrome et Firefox les saisit pour toi, iCloud les envoie sur ton iPhone.
+
+### Description (1843 / 4000 characters)
+
+TOTPass garde les codes à six chiffres de ta double authentification directement dans la barre des menus. Un clic sur la clé, un clic sur le code, tu colles. C’est tout.
+
+Ce que fait l’app
+- Clique sur l’icône en forme de clé dans la barre des menus : une bulle affiche tous tes codes d’un coup d’œil, rangés par catégories comme Travail ou Perso. Une barre indique combien de temps les codes actuels restent valables.
+- Clique sur un code pour le copier. TOTPass demande aux gestionnaires de presse-papiers de ne pas le garder dans leur historique.
+- Ajoute tes jetons à la main ou depuis une image de code QR, et range jetons et catégories par glisser-déposer.
+- Définis un raccourci clavier global, et la bulle s’ouvre où que tu sois.
+- Change d’app sans rien perdre : TOTPass importe ses propres sauvegardes, l’export JSON d’OTP Manager et les images de codes QR, y compris les codes d’export de Google Authenticator.
+
+Saisit le code pour toi
+- L’extension TOTPass pour Chrome et Firefox, gratuite elle aussi, place une petite icône dans le champ du code, sur le formulaire de connexion. Un clic, et le bon code est saisi.
+- Un code n’est transmis qu’au site dont tu as enregistré l’adresse pour ce jeton. Un faux site d’hameçonnage, aussi ressemblant soit-il, repart les mains vides.
+
+En duo avec ton iPhone
+- Tes jetons se synchronisent via le trousseau iCloud avec l’app TOTPass pour iPhone.
+
+Tes données restent chez toi
+- Les clés secrètes sont stockées dans le trousseau, et nulle part ailleurs. Pas de compte, pas de serveur, pas de pistage, pas de pub.
+- Verrouille TOTPass avec Touch ID ou ton mot de passe, pour l’affichage des codes et avant chaque export.
+
+TOTPass est gratuit et open source, sous licence MIT, et parle français, anglais, allemand, espagnol, italien, portugais, néerlandais, polonais, turc, russe et ukrainien.
+
+### Keywords (96 / 100 characters)
+
+2fa,authentificateur,authenticator,otp,totp,double authentification,mfa,sécurité,connexion,jeton

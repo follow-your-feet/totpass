@@ -63,3 +63,37 @@ Wat er met je gegevens gebeurt
 - Er wordt niets verzameld en nergens naartoe gestuurd.
 
 De broncode is openbaar onder de MIT-licentie. App en add-on zijn er in het Nederlands, Engels en Duits.
+
+## Mac App Store
+
+### Promotional text (164 / 170 characters)
+
+Je codes voor tweestapsverificatie met één klik in de menubalk. De gratis add-on voor Chrome en Firefox vult ze voor je in, en via iCloud staan ze ook op je iPhone.
+
+### Description (1716 / 4000 characters)
+
+TOTPass houdt de zescijferige codes voor tweestapsverificatie bij de hand, gewoon in je menubalk. Klik op de sleutel, klik op de code, plakken. Klaar.
+
+Wat de app doet
+- Klik op het sleutelsymbool in de menubalk: een pop-up toont al je codes in één oogopslag, ingedeeld in categorieën zoals Werk of Privé. Een balk laat zien hoelang de huidige codes nog geldig zijn.
+- Klik op een code om hem te kopiëren. TOTPass vraagt klembordmanagers om hem niet in hun geschiedenis te bewaren.
+- Voeg tokens met de hand toe of vanuit een afbeelding met een QR-code, en zet tokens en categorieën op volgorde door ze te slepen.
+- Stel een globale toetscombinatie in, en de pop-up gaat open waar je ook bent.
+- Neem je tokens zo mee: TOTPass importeert zijn eigen back-ups, de JSON-export van OTP Manager en afbeeldingen van QR-codes, ook de exportcodes van Google Authenticator.
+
+Vult de code voor je in
+- De gratis TOTPass-add-on voor Chrome en Firefox zet een klein symbool in het codeveld van het inlogformulier. Eén klik en de juiste code staat erin.
+- Een code gaat alleen naar de site waarvan je het adres bij die token hebt opgeslagen. Een nagemaakte phishingsite krijgt dus niets.
+
+Werkt samen met je iPhone
+- Je tokens synchroniseren via de iCloud-sleutelhanger met de TOTPass-app voor iPhone.
+
+Jouw gegevens blijven van jou
+- Je geheime sleutels staan in de sleutelhanger en nergens anders. Geen account, geen server, geen tracking, geen advertenties.
+- Vergrendel TOTPass met Touch ID of je wachtwoord, voor het tonen van de codes en voor elke export.
+
+TOTPass is gratis en open source onder de MIT-licentie en spreekt Nederlands, Engels, Duits, Frans, Spaans, Italiaans, Portugees, Pools, Turks, Russisch en Oekraïens.
+
+### Keywords (93 / 100 characters)
+
+authenticator,otp,totp,2fa,tweestapsverificatie,tweefactor,inlogcode,mfa,beveiliging,menubalk

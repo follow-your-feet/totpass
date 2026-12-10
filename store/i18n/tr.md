@@ -63,3 +63,37 @@ Verilerine ne oluyor?
 - Hiçbir veri toplanmaz, hiçbir yere gönderilmez.
 
 Kaynak kodu MIT lisansıyla herkese açık. Uygulama ve eklenti Türkçe, İngilizce ve Almanca kullanılabilir.
+
+## Mac App Store
+
+### Promotional text (169 / 170 characters)
+
+İki adımlı giriş kodların menü çubuğunda, bir tık uzağında. Chrome ve Firefox için ücretsiz eklenti onları formlara doldurur, iCloud Anahtar Zinciri de iPhone'una taşır.
+
+### Description (1710 / 4000 characters)
+
+TOTPass, iki adımlı girişte ihtiyacın olan altı haneli kodları doğrudan menü çubuğunda hazır tutar. Anahtara tıkla, koda tıkla, yapıştır. Hepsi bu.
+
+Neler yapar?
+- Menü çubuğundaki anahtar simgesine tıkla: Bir balon tüm kodlarını tek bakışta gösterir; İş ya da Kişisel gibi kategorilere ayrılmış hâlde. Bir çubuk, mevcut kodların daha ne kadar geçerli olduğunu gösterir.
+- Bir koda tıklaman onu kopyalamaya yeter. TOTPass, pano yöneticilerinden kodu geçmişlerine kaydetmemelerini ister.
+- Tokenları elle ya da QR kodu içeren bir görselden ekle; tokenları ve kategorileri sürükleyip bırakarak sırala.
+- Genel bir klavye kısayolu belirle; balon, hangi uygulamada olursan ol hemen açılsın.
+- Tokenlarını yanında getir: TOTPass kendi yedeklerini, OTP Manager'ın JSON dışa aktarımını ve QR kodu görsellerini içe aktarır; Google Authenticator'ın dışa aktarma kodları da buna dahil.
+
+Kodu senin yerine doldurur
+- Chrome ve Firefox için ücretsiz TOTPass eklentisi, giriş formundaki kod alanına küçük bir simge yerleştirir. Bir tık, doğru kod yerinde.
+- Bir kod yalnızca adresini o token için kaydettiğin sayfaya gider. Birebir taklit edilmiş bir oltalama sitesi eli boş döner.
+
+iPhone'unla birlikte
+- Tokenların, iCloud Anahtar Zinciri üzerinden iPhone için TOTPass uygulamasıyla senkronize olur.
+
+Verilerin sende kalır
+- Gizli anahtarlar macOS anahtar zincirinde saklanır, başka hiçbir yerde değil. Hesap yok, sunucu yok, izleme yok, reklam yok.
+- TOTPass'ı Touch ID ya da parolanla kilitle: hem kodları gösterirken hem de dışa aktarırken.
+
+TOTPass ücretsizdir, MIT lisansıyla açık kaynaklıdır ve Türkçe, İngilizce, Almanca, Fransızca, İspanyolca, İtalyanca, Portekizce, Felemenkçe, Lehçe, Rusça ve Ukraynaca konuşur.
+
+### Keywords (94 / 100 characters)
+
+2fa,authenticator,doğrulayıcı,otp,totp,iki adımlı,doğrulama,tek kullanımlık,şifre,güvenlik,mfa

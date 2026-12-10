@@ -63,3 +63,37 @@ Co dzieje się z twoimi danymi
 - Nic nie jest zbierane ani nigdzie wysyłane.
 
 Kod źródłowy jest publiczny, na licencji MIT. Aplikacja i rozszerzenie mówią w kilku językach, także po polsku.
+
+## Mac App Store
+
+### Promotional text (169 / 170 characters)
+
+Twoje kody do logowania dwuetapowego na pasku menu, jedno kliknięcie od ciebie. Darmowe rozszerzenie do Chrome i Firefoksa je wpisze, a iCloud przeniesie je na iPhone'a.
+
+### Description (1661 / 4000 characters)
+
+TOTPass trzyma sześciocyfrowe kody do logowania dwuetapowego pod ręką, prosto na pasku menu. Klikasz klucz, klikasz kod, wklejasz. I gotowe.
+
+Co potrafi
+- Kliknij ikonę klucza na pasku menu: dymek pokaże wszystkie twoje kody naraz, pogrupowane w kategorie, np. Praca albo Prywatne. Pasek pokazuje, jak długo obecne kody są jeszcze ważne.
+- Kliknij kod, a od razu się skopiuje. TOTPass prosi menedżery schowka, żeby nie zapisywały go w historii.
+- Tokeny dodasz ręcznie albo z obrazka z kodem QR, a tokeny i kategorie ułożysz po swojemu, po prostu je przeciągając.
+- Ustaw globalny skrót klawiszowy, a dymek otworzy się, gdziekolwiek jesteś.
+- Przeprowadzka bez bólu: TOTPass importuje własne kopie zapasowe, eksport JSON z OTP Manager i obrazki z kodami QR, także kody eksportu z Google Authenticator.
+
+Wpisuje kod za ciebie
+- Darmowe rozszerzenie TOTPass do Chrome i Firefoksa dodaje małą ikonę w polu na kod w formularzu logowania. Jedno kliknięcie i właściwy kod jest na miejscu.
+- Kod trafia tylko do strony, której adres zgadza się z adresem zapisanym przy tokenie. Łudząco podobna strona phishingowa nie dostanie nic.
+
+Działa razem z twoim iPhone'em
+- Twoje tokeny synchronizują się przez pęk kluczy iCloud z aplikacją TOTPass na iPhone'a.
+
+Twoje dane zostają u ciebie
+- Sekrety są zapisane w pęku kluczy i nigdzie indziej. Bez konta, bez serwera, bez śledzenia, bez reklam.
+- Zablokuj TOTPass za pomocą Touch ID albo hasła, przy wyświetlaniu kodów i przed każdym eksportem.
+
+TOTPass jest darmowy i open source na licencji MIT i mówi po polsku, angielsku, niemiecku, francusku, hiszpańsku, włosku, portugalsku, niderlandzku, turecku, rosyjsku i ukraińsku.
+
+### Keywords (97 / 100 characters)
+
+authenticator,otp,totp,2fa,mfa,weryfikacja,dwuetapowa,dwuskładnikowe,uwierzytelnianie,jednorazowe

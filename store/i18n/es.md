@@ -65,3 +65,37 @@ Qué pasa con tus datos
 - No se recopila nada ni se envía nada a ninguna parte.
 
 El código fuente es público, con licencia MIT. La app y la extensión están en español, inglés y alemán.
+
+## Mac App Store
+
+### Promotional text (163 / 170 characters)
+
+Tus códigos de verificación en dos pasos, a un clic en la barra de menús. La extensión gratis para Chrome y Firefox te los escribe, e iCloud los lleva a tu iPhone.
+
+### Description (1794 / 4000 characters)
+
+TOTPass tiene a mano, en la barra de menús, los códigos de seis dígitos que necesitas para la verificación en dos pasos. Clic en la llave, clic en el código y lo pegas. Así de fácil.
+
+Qué hace
+- Haz clic en el icono de la llave en la barra de menús: una burbuja te muestra todos tus códigos de un vistazo, ordenados en categorías como Trabajo o Personal. Una barra te indica cuánto tiempo les queda a los códigos actuales.
+- Haz clic en un código para copiarlo. TOTPass pide a los gestores de portapapeles que no lo guarden en su historial.
+- Añade tokens a mano o desde la imagen de un código QR, y ordena tokens y categorías arrastrándolos.
+- Configura un atajo de teclado global y la burbuja se abre estés donde estés.
+- Trae tus tokens contigo: TOTPass importa sus propias copias de seguridad, la exportación JSON de OTP Manager e imágenes de códigos QR, incluidos los códigos de exportación de Google Authenticator.
+
+Te escribe el código
+- La extensión gratuita de TOTPass para Chrome y Firefox pone un pequeño icono en el campo del código del formulario de inicio de sesión. Un clic y el código correcto ya está puesto.
+- Un código solo se entrega a la web cuya dirección guardaste para ese token. Una web de phishing que imite a la original se queda con las manos vacías.
+
+Funciona con tu iPhone
+- Tus tokens se sincronizan a través del Llavero de iCloud con la app TOTPass para iPhone.
+
+Tus datos son tuyos
+- Las claves secretas se guardan en el llavero y en ningún otro sitio. Sin cuenta, sin servidor, sin rastreo, sin anuncios.
+- Bloquea TOTPass con Touch ID o tu contraseña, para ver los códigos y antes de exportar.
+
+TOTPass es gratis y de código abierto, con licencia MIT, y habla español, inglés, alemán, francés, italiano, portugués, neerlandés, polaco, turco, ruso y ucraniano.
+
+### Keywords (96 / 100 characters)
+
+autenticador,authenticator,otp,totp,2fa,doble factor,dos pasos,verificación,mfa,seguridad,código
