@@ -885,83 +885,6 @@ struct TokenGrid: View {
     }
 }
 
-/// Fills left to right over each 30 s window, red for the last 5 s.
-/// Core Animation runs the fill in the render server: the app wakes only at the colour switch and the
-/// period end instead of redrawing SwiftUI 10×/s (that cost ~15 % CPU while the bubble was open).
-struct ProgressBar: View {
-    var body: some View { Bar().frame(height: 5) }
-
-    private struct Bar: NSViewRepresentable {
-        func makeNSView(context: Context) -> BarView { BarView() }
-        func updateNSView(_ view: BarView, context: Context) {}
-    }
-
-    /// Still image of the bar for `ImageRenderer`, which cannot draw AppKit views.
-    static func still(at date: Date = .now) -> some View {
-        let elapsed = date.timeIntervalSince1970.truncatingRemainder(dividingBy: TOTP.period)
-        return GeometryReader { geo in
-            ZStack(alignment: .leading) {
-                Capsule().fill(.quaternary)
-                Capsule().fill(TOTP.period - elapsed <= 5 ? Color.red : Color.accentColor)
-                    .frame(width: geo.size.width * elapsed / TOTP.period)
-            }
-        }
-        .frame(height: 5)
-    }
-}
-
-private final class BarView: NSView {
-    private let track = CALayer(), fill = CALayer()
-    private var timer: Timer?
-
-    override init(frame: NSRect) {
-        super.init(frame: frame)
-        wantsLayer = true
-        fill.anchorPoint = .zero
-        layer?.addSublayer(track)
-        layer?.addSublayer(fill)
-    }
-    required init?(coder: NSCoder) { fatalError() }
-
-    override func layout() { super.layout(); restart() }
-    override func viewDidMoveToWindow() { window == nil ? stop() : restart() }
-    override func viewDidChangeEffectiveAppearance() { restart() }
-
-    private func stop() {
-        timer?.invalidate()
-        fill.removeAllAnimations()
-    }
-
-    /// Draws the bar for now and animates it linearly to the next change: red at 25 s, empty at 30 s.
-    private func restart() {
-        stop()
-        guard window != nil, bounds.width > 0 else { return }
-        let now = Date().timeIntervalSince1970
-        let elapsed = now.truncatingRemainder(dividingBy: TOTP.period)
-        let red = TOTP.period - elapsed <= 5
-        let next = red ? TOTP.period : TOTP.period - 5 // elapsed time at the next change
-        let w = bounds.width, h = bounds.height
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        effectiveAppearance.performAsCurrentDrawingAppearance {
-            track.backgroundColor = NSColor.quaternaryLabelColor.cgColor
-            fill.backgroundColor = (red ? NSColor.systemRed : NSColor.controlAccentColor).cgColor
-        }
-        track.frame = bounds
-        track.cornerRadius = h / 2
-        fill.cornerRadius = h / 2
-        fill.frame = CGRect(x: 0, y: 0, width: w * next / TOTP.period, height: h)
-        CATransaction.commit()
-        let grow = CABasicAnimation(keyPath: "bounds.size.width")
-        grow.fromValue = w * elapsed / TOTP.period
-        grow.toValue = w * next / TOTP.period
-        grow.duration = next - elapsed
-        fill.add(grow, forKey: "grow")
-        // +10 ms so the next run is past the boundary, not just before it.
-        timer = Timer.scheduledTimer(withTimeInterval: next - elapsed + 0.01, repeats: false) { [weak self] _ in self?.restart() }
-    }
-}
-
 /// One token in the popover: issuer, account, current code. A click copies the code.
 struct TokenTile: View {
     let token: Token
@@ -986,9 +909,7 @@ struct TokenTile: View {
     }
 
     private var code: some View {
-        // Codes change only at period boundaries, so wake only there (was every second, per tile).
-        let now = Date().timeIntervalSince1970
-        return TimelineView(.periodic(from: Date(timeIntervalSince1970: now - now.truncatingRemainder(dividingBy: TOTP.period)), by: TOTP.period)) { context in
+        TimelineView(TOTP.codeSchedule) { context in
             Text(copied ? tr("Kopiert") : display(TOTP.code(secret: token.secret, at: context.date)))
                 .font(.system(size: 22, weight: .light, design: .monospaced))
                 .lineLimit(1).fixedSize()

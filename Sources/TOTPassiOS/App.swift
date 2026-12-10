@@ -209,7 +209,7 @@ struct TokenList: View {
             .scrollDismissesKeyboard(.interactively) // the search bar rides down with the keyboard instead of jumping
             .safeAreaInset(edge: .bottom) { SearchBar(query: $query) { scanning = true } }
             .safeAreaInset(edge: .top, spacing: 0) {
-                ProgressBar().padding(.horizontal).padding(.vertical, 8).background(.bar)
+                ProgressBar(height: 4).padding(.horizontal).padding(.vertical, 8).background(.bar)
             }
             .refreshable { store.reload() }
             .navigationTitle("TOTPass")
@@ -244,17 +244,6 @@ struct TokenList: View {
     }
 }
 
-/// Fills left to right over each 30 s window, red for the last 5 s.
-struct ProgressBar: View {
-    var body: some View {
-        TimelineView(.periodic(from: .now, by: 0.1)) { context in
-            let elapsed = context.date.timeIntervalSince1970.truncatingRemainder(dividingBy: TOTP.period)
-            ProgressView(value: elapsed, total: TOTP.period)
-                .tint(TOTP.period - elapsed <= 5 ? Color.red : Color.accentColor)
-        }
-    }
-}
-
 /// One token: issuer, account, current code. A tap copies the code.
 struct TokenRow: View {
     let token: Token
@@ -274,7 +263,7 @@ struct TokenRow: View {
                     }
                 }
                 Spacer()
-                TimelineView(.periodic(from: .now, by: 1)) { context in
+                TimelineView(TOTP.codeSchedule) { context in
                     Text(copied ? tr("Kopiert") : display(TOTP.code(secret: token.secret, at: context.date)))
                         .font(.system(size: 24, weight: .light, design: .monospaced))
                 }
